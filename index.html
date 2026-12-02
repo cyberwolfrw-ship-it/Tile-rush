@@ -800,21 +800,39 @@
   }
 
   .my-hand-row {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 4px;
-    min-height: 80px;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    min-height: 92px;
+    padding: 12px 2px 4px 2px;
+    overflow-x: auto;
+    overflow-y: visible;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .my-hand-row::-webkit-scrollbar {
+    height: 5px;
+  }
+
+  .my-hand-row::-webkit-scrollbar-thumb {
+    background: rgba(24, 21, 18, 0.28);
+    border-radius: 99px;
   }
 
   .hand-slot {
+    flex: 0 0 calc((100% - 36px) / 7);
+    min-width: 44px;
     height: 80px;
     border-radius: 10px;
     border: 2px dashed rgba(24, 21, 18, 0.22);
     background: rgba(24, 21, 18, 0.03);
+    scroll-snap-align: start;
   }
 
   .hand-card {
-    width: 100%;
+    flex: 0 0 calc((100% - 36px) / 7);
+    min-width: 46px;
     height: 80px;
     border-radius: 10px;
     border: 2.5px solid var(--ink);
@@ -822,12 +840,13 @@
     box-shadow: 0 3.5px 0 var(--ink);
     position: relative;
     cursor: pointer;
-    transition: transform 0.1s ease, box-shadow 0.1s ease;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, width 0.15s ease, height 0.15s ease;
+    scroll-snap-align: start;
   }
 
   .hand-card.selected {
-    transform: translateY(-10px);
-    box-shadow: 0 0 0 2.5px #FACC15, 0 9px 0 var(--ink);
+    transform: translateY(-9px);
+    box-shadow: 0 0 0 2.5px #FACC15, 0 8px 0 var(--ink);
     z-index: 12;
   }
 
@@ -835,6 +854,24 @@
   .hand-card .tile-watermark { font-size: 2.2rem; }
   .hand-card .twist-badge-ring { width: 24px; height: 24px; font-size: 0.9rem; }
   .hand-card .twist-name { font-size: 0.52rem; }
+
+  /* Hand Zoom Mode (larger tactile cards + easy horizontal swipe) */
+  .my-hand-row.zoomed {
+    min-height: 118px;
+    gap: 8px;
+  }
+
+  .my-hand-row.zoomed .hand-slot,
+  .my-hand-row.zoomed .hand-card {
+    flex: 0 0 74px;
+    min-width: 74px;
+    height: 104px;
+  }
+
+  .my-hand-row.zoomed .hand-card .tile-num { font-size: 1.95rem; }
+  .my-hand-row.zoomed .hand-card .tile-watermark { font-size: 3.1rem; }
+  .my-hand-row.zoomed .hand-card .twist-badge-ring { width: 32px; height: 32px; font-size: 1.2rem; }
+  .my-hand-row.zoomed .hand-card .twist-name { font-size: 0.66rem; }
 
   .set-preview-bar {
     background: #EFE9DF;
@@ -1163,13 +1200,15 @@
     </div>
 
     <div class="my-stats-bar">
-      <div>
+      <div style="display:flex;align-items:center;gap:5px;">
         <span id="my-name-label">You</span>
         <span id="my-bounty-badge" class="badge-pill" style="background:var(--bounty-crimson);color:#FFF;display:none;">👑 BOUNTY</span>
+        <span id="my-hand-count" class="badge-pill" style="background:#EFE9DF;">🃏 0/7</span>
       </div>
-      <div style="display:flex;gap:10px;">
+      <div style="display:flex;align-items:center;gap:7px;">
+        <button id="btn-hand-zoom" style="padding:2px 8px;font-size:0.72rem;border-radius:8px;" onclick="toggleHandZoom()">🔍 Zoom</button>
         <span>✨ <span id="my-sparks">0</span></span>
-        <span style="color:var(--cerulean);">Score: <span id="my-score">0</span>/<span id="my-target-inline">25</span></span>
+        <span style="color:var(--cerulean);"><span id="my-score">0</span>/<span id="my-target-inline">25</span></span>
       </div>
     </div>
 
@@ -1325,6 +1364,7 @@ let G = null;
 let selectedHandIds = [];
 let snatchMode = false;
 let shieldMode = 0;
+let handZoomed = false;
 let pendingSnatchTimer = null;
 let botTimer = null;
 
@@ -1391,6 +1431,7 @@ function getPlayerName() {
 }
 
 function startSoloBotSetup() {
+  resetMatchState();
   appMode = 'SOLO';
   myId = 'human-0';
   lobbySeats = [
@@ -1445,7 +1486,19 @@ function renderLobby() {
     : 'Add at least 1 bot or wait for a friend';
 }
 
+function resetMatchState() {
+  clearTimeout(botTimer);
+  clearTimeout(pendingSnatchTimer);
+  G = null;
+  selectedHandIds = [];
+  snatchMode = false;
+  closeActionModal();
+  document.getElementById('reaction-banner').classList.remove('active');
+}
+
 function leaveLobby() {
+  resetMatchState();
+  lobbySeats = [];
   if (peer) { peer.destroy(); peer = null; }
   connections = {};
   hostConn = null;
@@ -1468,6 +1521,7 @@ function generateRoomCode() {
 }
 
 function hostOnlineGame() {
+  resetMatchState();
   const status = document.getElementById('conn-status');
   status.textContent = 'Creating P2P room...';
   roomCode = generateRoomCode();
@@ -1509,6 +1563,7 @@ function hostOnlineGame() {
 }
 
 function joinOnlineGame() {
+  resetMatchState();
   const code = document.getElementById('join-code').value.trim().toUpperCase();
   if (code.length !== 4) return showToast('Enter a 4-letter room code');
   const status = document.getElementById('conn-status');
@@ -1547,7 +1602,7 @@ function broadcastLobby() {
 
 function handleHostReceive(conn, msg) {
   if (msg.type === 'JOIN') {
-    if (G) {
+    if (G && !G.winner && G.phase !== 'GAME_OVER') {
       const existing = G.players.find(p => !p.isBot && p.name.toLowerCase() === msg.name.toLowerCase());
       if (existing) {
         const oldId = existing.id;
@@ -1560,6 +1615,9 @@ function handleHostReceive(conn, msg) {
       }
       conn.send({ type: 'ERROR', text: 'Game already in progress' });
       return;
+    }
+    if (G && (G.winner || G.phase === 'GAME_OVER')) {
+      resetMatchState();
     }
 
     if (lobbySeats.length >= 4) {
@@ -1579,6 +1637,7 @@ function handleGuestReceive(msg) {
     showToast(msg.text);
     leaveLobby();
   } else if (msg.type === 'LOBBY') {
+    resetMatchState();
     lobbySeats = msg.seats;
     winTarget = msg.winTarget;
     document.getElementById('online-room-box').style.display = 'flex';
@@ -1588,7 +1647,15 @@ function handleGuestReceive(msg) {
     renderLobby();
     showScreen('screen-lobby');
   } else if (msg.type === 'STATE') {
+    const wasOver = G && (G.winner || G.phase === 'GAME_OVER');
     G = msg.state;
+    if (G.phase !== 'GAME_OVER' && !G.winner) {
+      closeActionModal();
+      if (wasOver) {
+        selectedHandIds = [];
+        snatchMode = false;
+      }
+    }
     if (!document.getElementById('screen-game').classList.contains('active')) {
       requestWakeLock();
       showScreen('screen-game');
@@ -1625,6 +1692,7 @@ function buildTileDeck() {
 
 function hostStartMatch() {
   if (lobbySeats.length < 2) return;
+  resetMatchState();
   const deck = buildTileDeck();
   const goalDeck = shuffle(GOALS.map(g => g.id));
 
@@ -2603,9 +2671,16 @@ function renderGame() {
 
     selectedHandIds = selectedHandIds.filter(id => me.hand.some(c => c.id === id));
 
+    const countBadge = document.getElementById('my-hand-count');
+    countBadge.textContent = `🃏 ${me.hand.length}/7`;
+    countBadge.style.background = me.hand.length > 7 ? '#FEE2E2' : '#EFE9DF';
+    countBadge.style.color = me.hand.length > 7 ? '#B91C1C' : 'var(--ink)';
+
     const handRow = document.getElementById('my-hand-row');
+    handRow.classList.toggle('zoomed', handZoomed);
+    const totalSlots = Math.max(7, me.hand.length);
     handRow.innerHTML = '';
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < totalSlots; i++) {
       const c = me.hand[i];
       if (!c) {
         const empty = document.createElement('div');
@@ -2789,6 +2864,14 @@ function actionEndTurn() {
   selectedHandIds = [];
   snatchMode = false;
   sendAction({ type: 'END_TURN' });
+}
+
+function toggleHandZoom() {
+  handZoomed = !handZoomed;
+  const btn = document.getElementById('btn-hand-zoom');
+  btn.textContent = handZoomed ? '🔍 1×' : '🔍 Zoom';
+  btn.classList.toggle('on', handZoomed);
+  renderGame();
 }
 
 function cycleShieldMode() {
