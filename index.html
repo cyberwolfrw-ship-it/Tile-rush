@@ -1,0 +1,3035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Tile Rush — Deluxe 2.5D Color-Pop Edition</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    --bg-room: #DFD3C3;
+    --table-felt: #CFC0AB;
+    --table-bevel: #A6957E;
+    --card-ivory: #FFFDF9;
+    --card-edge: #E5DEC9;
+    --ink: #181512;
+    --ink-muted: #5C554D;
+    --persimmon: #FF552E;
+    --persimmon-deep: #C93514;
+    --persimmon-tint: #FFE9E3;
+    --cerulean: #1A6EF5;
+    --cerulean-deep: #0E47A8;
+    --cerulean-tint: #E3EEFF;
+    --matcha: #1CA358;
+    --matcha-deep: #116B39;
+    --matcha-tint: #DFF7E9;
+    --mulberry: #9333EA;
+    --mulberry-deep: #6218A6;
+    --mulberry-tint: #F4E6FF;
+    --spark-gold: #F59E0B;
+    --spark-bright: #FDE047;
+    --spark-deep: #B45309;
+    --bounty-crimson: #E11D48;
+    --shadow-solid: 0 4px 0 #181512;
+    --shadow-sm: 0 2px 0 #181512;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg-room);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  /* Tactile linen / studio tabletop pattern */
+  body {
+    background-image:
+      radial-gradient(rgba(24, 21, 18, 0.08) 1.5px, transparent 1.5px),
+      radial-gradient(rgba(255, 255, 255, 0.35) 1.5px, transparent 1.5px);
+    background-size: 20px 20px;
+    background-position: 0 0, 10px 10px;
+  }
+
+  button {
+    font-family: inherit;
+    font-weight: 800;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    background: var(--card-ivory);
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    padding: 10px 14px;
+    font-size: 0.94rem;
+  }
+
+  button:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 var(--ink);
+  }
+
+  button:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .btn-primary { background: linear-gradient(180deg, #FF6B47 0%, var(--persimmon) 100%); color: #FFF; text-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+  .btn-blue    { background: linear-gradient(180deg, #3884FF 0%, var(--cerulean) 100%); color: #FFF; text-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+  .btn-green   { background: linear-gradient(180deg, #28BD6A 0%, var(--matcha) 100%); color: #FFF; text-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+  .btn-purple  { background: linear-gradient(180deg, #A855F7 0%, var(--mulberry) 100%); color: #FFF; text-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+  .btn-gold    { background: linear-gradient(180deg, #FBBF24 0%, var(--spark-gold) 100%); color: var(--ink); }
+
+  .screen {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+  }
+
+  .screen.active { display: flex; }
+
+  /* ================= MENU & LOBBY ================= */
+  #screen-menu {
+    padding: 16px;
+    overflow-y: auto;
+    gap: 14px;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--card-ivory);
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    padding: 8px 15px;
+    box-shadow: var(--shadow-solid);
+  }
+
+  .logo-pips {
+    display: grid;
+    grid-template-columns: repeat(2, 11px);
+    gap: 3px;
+  }
+
+  .logo-pips span {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    border: 1.5px solid var(--ink);
+  }
+
+  .logo-title {
+    font-size: 1.4rem;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+  }
+
+  .panel-card {
+    background: var(--card-ivory);
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: var(--shadow-solid);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    font-weight: 900;
+    margin: 0;
+  }
+
+  .input-field {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 1rem;
+    font-weight: 800;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    background: #FFF;
+    color: var(--ink);
+    outline: none;
+  }
+
+  .input-field:focus { border-color: var(--cerulean); }
+
+  .target-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #F1EBE1;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 6px 10px;
+  }
+
+  .target-val { font-size: 1.25rem; font-weight: 900; }
+
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .preset-btn { padding: 7px 6px; font-size: 0.8rem; }
+  .preset-btn.selected { background: var(--ink); color: #FFF; }
+
+  .big-action-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 16px;
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    box-shadow: var(--shadow-solid);
+    text-align: left;
+  }
+
+  .big-action-card h3 { margin: 0 0 2px 0; font-size: 1.08rem; font-weight: 900; }
+  .big-action-card p  { margin: 0; font-size: 0.8rem; opacity: 0.92; font-weight: 600; }
+
+  .join-row { display: flex; gap: 8px; }
+  .code-input { text-transform: uppercase; letter-spacing: 0.2em; text-align: center; font-size: 1.15rem; flex: 1; }
+
+  .room-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #FEF3C7;
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    padding: 10px 14px;
+  }
+
+  .room-code-big { font-size: 1.55rem; font-weight: 900; letter-spacing: 0.16em; }
+
+  .seat-list { display: flex; flex-direction: column; gap: 8px; }
+  .seat-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: #FFF;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    font-weight: 800;
+  }
+
+  .badge-pill {
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1.5px solid var(--ink);
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+
+  /* ================= GAME HUD & TOP STRIP ================= */
+  #screen-game {
+    justify-content: space-between;
+    background: radial-gradient(circle at 50% 35%, #EFE6D8 0%, #D9CCB8 100%);
+  }
+
+  .game-hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    background: var(--card-ivory);
+    border-bottom: 3px solid var(--ink);
+    z-index: 30;
+    gap: 6px;
+  }
+
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #F1EBE1;
+    border: 2px solid var(--ink);
+    border-radius: 99px;
+    padding: 3px 9px;
+    font-size: 0.76rem;
+    font-weight: 900;
+  }
+
+  .turn-banner {
+    background: var(--ink);
+    color: #FFF;
+    text-align: center;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    z-index: 29;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+
+  .turn-banner.my-turn {
+    background: linear-gradient(90deg, #168A49 0%, var(--matcha) 50%, #168A49 100%);
+  }
+
+  .turn-banner.final-lap {
+    background: linear-gradient(90deg, #BE123C 0%, var(--bounty-crimson) 50%, #BE123C 100%);
+  }
+
+  /* Opponents Zone */
+  .opponents-zone {
+    display: flex;
+    gap: 6px;
+    padding: 6px 8px 2px 8px;
+    overflow-x: auto;
+    z-index: 20;
+  }
+
+  .opp-card {
+    flex: 1;
+    min-width: 108px;
+    background: var(--card-ivory);
+    border: 2.5px solid var(--ink);
+    border-radius: 13px;
+    padding: 6px 8px;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+  }
+
+  .opp-card.active-turn {
+    border-color: var(--matcha);
+    box-shadow: 0 0 0 2.5px var(--matcha), var(--shadow-sm);
+  }
+
+  .opp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    font-weight: 900;
+    margin-bottom: 3px;
+  }
+
+  .opp-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 68px;
+  }
+
+  .opp-stats {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    margin-bottom: 5px;
+    color: var(--ink-muted);
+  }
+
+  .bounty-crown {
+    position: absolute;
+    top: -10px;
+    right: 6px;
+    background: linear-gradient(180deg, #F43F5E 0%, var(--bounty-crimson) 100%);
+    color: #FFF;
+    border: 2px solid var(--ink);
+    border-radius: 99px;
+    font-size: 0.62rem;
+    font-weight: 900;
+    padding: 1px 6px;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+
+  .opp-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    min-height: 28px;
+  }
+
+  .mini-tile {
+    width: 22px;
+    height: 28px;
+    border-radius: 5px;
+    border: 1.5px solid var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.74rem;
+    font-weight: 900;
+    color: #FFF;
+    box-shadow: 0 1.5px 0 var(--ink);
+    position: relative;
+  }
+
+  .mini-tile.twist-back {
+    background: repeating-linear-gradient(45deg, #26221E, #26221E 3px, #3E3832 3px, #3E3832 6px);
+    color: var(--spark-bright);
+    font-size: 0.65rem;
+  }
+
+  .mini-tile.snatchable {
+    outline: 2.5px solid var(--spark-bright);
+    transform: translateY(-3px) scale(1.12);
+    cursor: pointer;
+    z-index: 10;
+    animation: snatchPulse 0.8s infinite alternate;
+  }
+
+  @keyframes snatchPulse {
+    from { box-shadow: 0 0 0 2px #FACC15; }
+    to   { box-shadow: 0 0 10px 3px #FACC15; }
+  }
+
+  .log-strip {
+    font-size: 0.72rem;
+    color: var(--ink);
+    background: rgba(255, 253, 249, 0.72);
+    border-top: 1.5px solid rgba(24,21,18,0.12);
+    border-bottom: 1.5px solid rgba(24,21,18,0.12);
+    font-weight: 800;
+    text-align: center;
+    padding: 3px 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 15;
+  }
+
+  /* ================= 2.5D STUDIO TABLETOP ================= */
+  .tabletop-viewport {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px 14px 10px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .tabletop-plane {
+    width: 100%;
+    max-width: 490px;
+    background:
+      radial-gradient(circle at 50% 35%, rgba(255,255,255,0.28) 0%, transparent 70%),
+      repeating-linear-gradient(0deg, rgba(24,21,18,0.03) 0px, rgba(24,21,18,0.03) 1px, transparent 1px, transparent 6px),
+      var(--table-felt);
+    border: 3px solid var(--ink);
+    border-radius: 22px;
+    padding: 10px 11px 13px 11px;
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,0.45),
+      0 5px 0 var(--table-bevel),
+      0 9px 0 #8A7A65,
+      0 12px 0 var(--ink),
+      0 18px 22px rgba(0,0,0,0.22);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .deck-discard-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+    gap: 8px;
+  }
+
+  .pile-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* 3D Stacked Draw Deck */
+  .deck-stack {
+    width: 52px;
+    height: 66px;
+    border-radius: 9px;
+    border: 2.5px solid var(--ink);
+    background:
+      radial-gradient(circle at 30% 25%, rgba(255,255,255,0.28), transparent 55%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 4px, transparent 4px, transparent 8px),
+      linear-gradient(145deg, var(--cerulean) 0%, var(--mulberry) 100%);
+    box-shadow:
+      0 2px 0 #FFFDF9,
+      0 4px 0 var(--ink),
+      0 6px 0 #FFFDF9,
+      0 8px 0 var(--ink),
+      0 10px 0 #FFFDF9,
+      0 12px 0 var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #FFF;
+    font-weight: 900;
+    position: relative;
+  }
+
+  .deck-stack-label {
+    font-size: 0.56rem;
+    letter-spacing: 0.08em;
+    opacity: 0.9;
+  }
+
+  .deck-stack-num {
+    font-size: 1.05rem;
+    line-height: 1.1;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.35);
+  }
+
+  /* Fanned Discard Pile */
+  .discard-slot {
+    width: 52px;
+    height: 66px;
+    border-radius: 9px;
+    border: 2px dashed rgba(24, 21, 18, 0.45);
+    background: rgba(255, 253, 249, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .discard-ghost {
+    position: absolute;
+    inset: 1px;
+    border-radius: 7px;
+    border: 2px solid var(--ink);
+    background: #E8E0D2;
+    transform: rotate(7deg);
+  }
+
+  .discard-card-top {
+    width: 50px;
+    height: 64px;
+    border-radius: 8px;
+    border: 2.5px solid var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    color: #FFF;
+    box-shadow: 0 3px 0 var(--ink);
+    transform: rotate(-4deg);
+    font-size: 1.05rem;
+    position: relative;
+    z-index: 2;
+  }
+
+  .spark-bank-pill {
+    background: var(--card-ivory);
+    border: 2.5px solid var(--ink);
+    border-radius: 13px;
+    padding: 5px 10px;
+    font-size: 0.76rem;
+    font-weight: 900;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* ================= HYPER-DETAILED STUDIO TILE CARDS ================= */
+  .market-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    padding: 2px;
+  }
+
+  .tile-card {
+    background: var(--card-ivory);
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    height: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 4px 0 var(--ink), 0 6px 10px rgba(0,0,0,0.14);
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    touch-action: manipulation;
+  }
+  .tile-card * {
+    pointer-events: none;
+  }
+
+  .tile-card:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--ink);
+  }
+
+  .tile-card.draftable {
+    animation: draftGlow 1.4s ease-in-out infinite alternate;
+    border-color: var(--ink);
+  }
+
+  @keyframes draftGlow {
+    0%   { box-shadow: 0 4px 0 var(--ink), 0 0 0 2px rgba(253, 224, 71, 0.55); }
+    100% { box-shadow: 0 4px 0 var(--ink), 0 0 0 4px #FACC15, 0 8px 14px rgba(250, 204, 21, 0.35); }
+  }
+
+  /* Inner recessed bevel plate on every card */
+  .tile-face {
+    position: absolute;
+    inset: 4px;
+    border-radius: 8px;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.22);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #FFF;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Subtle diagonal gloss sheen */
+  .tile-face::before {
+    content: "";
+    position: absolute;
+    top: -30%;
+    left: -30%;
+    width: 160%;
+    height: 60%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.0) 100%);
+    transform: rotate(-16deg);
+  }
+
+  /* Watermark geometric suit emblem behind number */
+  .tile-watermark {
+    position: absolute;
+    font-size: 3.1rem;
+    opacity: 0.16;
+    line-height: 1;
+    transform: rotate(-10deg);
+  }
+
+  .tile-pip-tl {
+    position: absolute;
+    top: 3px;
+    left: 5px;
+    font-size: 0.65rem;
+    font-weight: 900;
+    line-height: 1;
+    text-shadow: 0 1px 0 rgba(0,0,0,0.3);
+  }
+
+  .tile-pip-br {
+    position: absolute;
+    bottom: 3px;
+    right: 5px;
+    font-size: 0.65rem;
+    font-weight: 900;
+    line-height: 1;
+    transform: rotate(180deg);
+    text-shadow: 0 1px 0 rgba(0,0,0,0.3);
+  }
+
+  .tile-num {
+    font-size: 1.75rem;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.32);
+    z-index: 2;
+  }
+
+  .tile-pips-bar {
+    display: flex;
+    gap: 2px;
+    margin-top: 3px;
+    z-index: 2;
+  }
+
+  .tile-pips-bar span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.25);
+  }
+
+  /* Foil-trimmed Twist Card styling */
+  .tile-card.is-twist .tile-face {
+    background:
+      radial-gradient(circle at 50% 25%, rgba(253, 224, 71, 0.25) 0%, transparent 65%),
+      linear-gradient(155deg, #2E2924 0%, #171412 100%);
+    border: 1.5px solid var(--spark-gold);
+  }
+
+  .twist-badge-ring {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(245, 158, 11, 0.18);
+    border: 1.5px solid var(--spark-gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    z-index: 2;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+  }
+
+  .twist-name {
+    font-size: 0.62rem;
+    font-weight: 900;
+    color: var(--spark-bright);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-align: center;
+    padding: 0 3px;
+    margin-top: 3px;
+    z-index: 2;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+  }
+
+  /* 3D Stacked Spark Coins on Market Cards */
+  .spark-coin-stack {
+    position: absolute;
+    top: -9px;
+    right: -6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: linear-gradient(180deg, #FDE047 0%, var(--spark-gold) 100%);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    border-radius: 99px;
+    padding: 2px 7px;
+    font-size: 0.74rem;
+    font-weight: 900;
+    box-shadow: 0 2.5px 0 var(--ink), 0 4px 6px rgba(0,0,0,0.25);
+    z-index: 12;
+    pointer-events: none;
+  }
+
+  /* Rich Suit Gradients */
+  .suit-persimmon { background: linear-gradient(160deg, #FF704D 0%, var(--persimmon) 55%, var(--persimmon-deep) 100%); }
+  .suit-cerulean  { background: linear-gradient(160deg, #428BFF 0%, var(--cerulean) 55%, var(--cerulean-deep) 100%); }
+  .suit-matcha    { background: linear-gradient(160deg, #2EC470 0%, var(--matcha) 55%, var(--matcha-deep) 100%); }
+  .suit-mulberry  { background: linear-gradient(160deg, #AD57FA 0%, var(--mulberry) 55%, var(--mulberry-deep) 100%); }
+
+  /* ================= PLAYER BOTTOM DOCK ================= */
+  .player-dock {
+    background: var(--card-ivory);
+    border-top: 3px solid var(--ink);
+    padding: 8px 10px 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    z-index: 30;
+    box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.12);
+  }
+
+  .dock-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .goal-chip {
+    flex: 1;
+    background: linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 100%);
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    padding: 5px 8px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+
+  .shield-toggle {
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+
+  .shield-toggle.on {
+    background: var(--cerulean);
+    color: #FFF;
+  }
+
+  .my-stats-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    font-weight: 900;
+  }
+
+  .my-hand-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    min-height: 80px;
+  }
+
+  .hand-slot {
+    height: 80px;
+    border-radius: 10px;
+    border: 2px dashed rgba(24, 21, 18, 0.22);
+    background: rgba(24, 21, 18, 0.03);
+  }
+
+  .hand-card {
+    width: 100%;
+    height: 80px;
+    border-radius: 10px;
+    border: 2.5px solid var(--ink);
+    background: var(--card-ivory);
+    box-shadow: 0 3.5px 0 var(--ink);
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+  }
+
+  .hand-card.selected {
+    transform: translateY(-10px);
+    box-shadow: 0 0 0 2.5px #FACC15, 0 9px 0 var(--ink);
+    z-index: 12;
+  }
+
+  .hand-card .tile-num { font-size: 1.4rem; }
+  .hand-card .tile-watermark { font-size: 2.2rem; }
+  .hand-card .twist-badge-ring { width: 24px; height: 24px; font-size: 0.9rem; }
+  .hand-card .twist-name { font-size: 0.52rem; }
+
+  .set-preview-bar {
+    background: #EFE9DF;
+    border: 2px solid var(--ink);
+    border-radius: 9px;
+    padding: 5px 9px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 30px;
+  }
+
+  .set-preview-bar.valid {
+    background: var(--matcha-tint);
+    border-color: var(--matcha);
+    color: #14532D;
+  }
+
+  .action-btn-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .action-btn-row button {
+    padding: 10px 6px;
+    font-size: 0.82rem;
+  }
+
+  /* Reaction Banner (5-second Block prompt) */
+  .reaction-banner {
+    position: fixed;
+    top: 54px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 20px);
+    max-width: 500px;
+    background: var(--bounty-crimson);
+    color: #FFF;
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    padding: 12px 14px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    z-index: 90;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .reaction-banner.active {
+    display: flex;
+    animation: slideDown 0.2s ease;
+  }
+
+  @keyframes slideDown {
+    from { transform: translate(-50%, -20px); opacity: 0; }
+    to   { transform: translate(-50%, 0); opacity: 1; }
+  }
+
+  /* ================= MODALS ================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(24, 21, 18, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+
+  .modal-backdrop.active { display: flex; }
+
+  .modal-box {
+    background: var(--card-ivory);
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 16px;
+    box-shadow: 0 8px 0 var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid #E5DEC9;
+    padding-bottom: 8px;
+  }
+
+  .modal-header h2 { margin: 0; font-size: 1.15rem; font-weight: 900; }
+
+  .tab-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .tab-btn { padding: 7px 6px; font-size: 0.78rem; }
+  .tab-btn.active { background: var(--ink); color: #FFF; }
+
+  .rule-section { display: none; font-size: 0.86rem; line-height: 1.45; }
+  .rule-section.active { display: block; }
+
+  .rule-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0;
+    font-size: 0.82rem;
+  }
+
+  .rule-table th, .rule-table td {
+    border: 1.5px solid var(--ink);
+    padding: 6px 8px;
+    text-align: left;
+  }
+
+  .rule-table th { background: #EFE9DF; }
+
+  .toast-msg {
+    position: fixed;
+    top: 46px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: #FFF;
+    padding: 7px 14px;
+    border-radius: 99px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    z-index: 120;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    white-space: nowrap;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .toast-msg.show { opacity: 1; }
+
+  .peek-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast-msg"></div>
+
+<!-- 5-Second Snatch Block Reaction Banner -->
+<div id="reaction-banner" class="reaction-banner">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <strong id="reaction-text">Opponent is Snatching your 8!</strong>
+    <span id="reaction-timer" class="badge-pill" style="background:#FFF;color:#181512;">5s</span>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <button class="btn-gold" onclick="respondToSnatch(true)">🛡️ BLOCK! (-3 ✨)</button>
+    <button onclick="respondToSnatch(false)">Let Them Take It</button>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 1: MAIN MENU ==================== -->
+<div id="screen-menu" class="screen active">
+  <div class="top-bar">
+    <div class="logo-badge">
+      <div class="logo-pips">
+        <span style="background:var(--persimmon)"></span>
+        <span style="background:var(--cerulean)"></span>
+        <span style="background:var(--matcha)"></span>
+        <span style="background:var(--mulberry)"></span>
+      </div>
+      <span class="logo-title">TILE RUSH</span>
+    </div>
+    <button onclick="openRules()">? Rules</button>
+  </div>
+
+  <div class="panel-card">
+    <p class="panel-title">Your Player Name</p>
+    <input id="player-name" class="input-field" type="text" maxlength="14" placeholder="Enter nickname..." value="Player 1" />
+
+    <p class="panel-title" style="margin-top:4px;">Win Target (Default: 25 pts)</p>
+    <div class="target-stepper">
+      <button onclick="adjustTarget(-5)">−5</button>
+      <span class="target-val"><span id="target-display">25</span> Points</span>
+      <button onclick="adjustTarget(5)">+5</button>
+    </div>
+    <div class="preset-row">
+      <button class="preset-btn" data-val="15" onclick="setTarget(15)">15 Blitz</button>
+      <button class="preset-btn selected" data-val="25" onclick="setTarget(25)">25 Classic</button>
+      <button class="preset-btn" data-val="35" onclick="setTarget(35)">35 Epic</button>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:10px;">
+    <button class="big-action-card btn-primary" onclick="startSoloBotSetup()">
+      <div>
+        <h3>Solo vs. AI Bots</h3>
+        <p>Instant match against 1–3 smart bots</p>
+      </div>
+      <span style="font-size:1.5rem;">🤖</span>
+    </button>
+
+    <button class="big-action-card btn-blue" onclick="hostOnlineGame()">
+      <div>
+        <h3>Host Online Room</h3>
+        <p>Phone-to-phone P2P + optional AI bots</p>
+      </div>
+      <span style="font-size:1.5rem;">📡</span>
+    </button>
+
+    <div class="panel-card">
+      <p class="panel-title">Join Online Room</p>
+      <div class="join-row">
+        <input id="join-code" class="input-field code-input" type="text" maxlength="4" placeholder="CODE" />
+        <button class="btn-green" onclick="joinOnlineGame()">Join</button>
+      </div>
+      <div id="conn-status" style="font-size:0.78rem;color:var(--ink-muted);font-weight:700;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 2: LOBBY / BOT SETUP ==================== -->
+<div id="screen-lobby" class="screen" style="padding:16px;gap:14px;">
+  <div class="top-bar">
+    <button onclick="leaveLobby()">← Back</button>
+    <span style="font-weight:900;">Match Lobby</span>
+    <button onclick="openRules()">? Rules</button>
+  </div>
+
+  <div id="online-room-box" class="room-banner">
+    <div>
+      <div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;">Room Code</div>
+      <div id="lobby-room-code" class="room-code-big">----</div>
+    </div>
+    <button class="btn-gold" onclick="copyRoomCode()">Copy Code</button>
+  </div>
+
+  <div class="panel-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <p class="panel-title">Players (2–4)</p>
+      <span class="badge-pill" style="background:#FEF3C7;">Target: <span id="lobby-target">25</span> pts</span>
+    </div>
+    <div id="lobby-seats" class="seat-list"></div>
+    <div id="host-bot-controls" style="display:flex;gap:8px;margin-top:4px;">
+      <button style="flex:1;" onclick="addBotToLobby()">+ Add AI Bot</button>
+      <button style="flex:1;" onclick="removeBotFromLobby()">− Remove Bot</button>
+    </div>
+  </div>
+
+  <button id="btn-start-match" class="big-action-card btn-green" onclick="hostStartMatch()">
+    <div>
+      <h3>Start Tile Rush</h3>
+      <p id="lobby-hint">Ready to deal!</p>
+    </div>
+    <span style="font-size:1.5rem;">▶</span>
+  </button>
+</div>
+
+<!-- ==================== SCREEN 3: 2.5D GAME BOARD ==================== -->
+<div id="screen-game" class="screen">
+  <!-- Top HUD -->
+  <div class="game-hud">
+    <div class="hud-pill">🏆 <span id="hud-target">25</span></div>
+    <div class="hud-pill" id="hud-dir">↻ Clockwise</div>
+    <div style="display:flex;gap:5px;">
+      <button style="padding:4px 9px;font-size:0.76rem;" onclick="openRules()">? Rules</button>
+      <button id="btn-host-skip" style="padding:4px 8px;font-size:0.74rem;display:none;" onclick="hostForceSkip()">Skip</button>
+    </div>
+  </div>
+
+  <!-- Turn / Phase Status Banner -->
+  <div id="turn-banner" class="turn-banner">
+    <span id="turn-text">Waiting...</span>
+  </div>
+
+  <!-- Opponents Strip -->
+  <div id="opponents-zone" class="opponents-zone"></div>
+
+  <!-- Action Log Strip -->
+  <div id="log-strip" class="log-strip">Welcome to Tile Rush!</div>
+
+  <!-- 2.5D Tabletop Arena -->
+  <div class="tabletop-viewport">
+    <div class="tabletop-plane">
+      <div class="deck-discard-row">
+        <div class="pile-box">
+          <div class="deck-stack" title="Draw Deck">
+            <span class="deck-stack-label">DECK</span>
+            <span id="deck-count" class="deck-stack-num">36</span>
+          </div>
+          <div class="discard-slot" title="Discard Pile">
+            <div id="discard-top" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"></div>
+          </div>
+        </div>
+        <div class="spark-bank-pill">
+          <div>✨ Bank: <span id="spark-supply">30</span></div>
+          <div style="font-size:0.65rem;color:var(--ink-muted);">Surge: 3 lowest</div>
+        </div>
+      </div>
+
+      <!-- 6-Card Market Row -->
+      <div id="market-grid" class="market-grid"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Player Dock -->
+  <div class="player-dock">
+    <div class="dock-top-row">
+      <div class="goal-chip" onclick="showGoalDetail()">
+        <span>🎯 <strong id="my-goal-title">Goal</strong></span>
+        <span class="badge-pill" style="background:#FFF;">+4 pts</span>
+      </div>
+      <button id="btn-auto-shield" class="shield-toggle" onclick="cycleShieldMode()">🛡️ Shield: Off</button>
+    </div>
+
+    <div class="my-stats-bar">
+      <div>
+        <span id="my-name-label">You</span>
+        <span id="my-bounty-badge" class="badge-pill" style="background:var(--bounty-crimson);color:#FFF;display:none;">👑 BOUNTY</span>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <span>✨ <span id="my-sparks">0</span></span>
+        <span style="color:var(--cerulean);">Score: <span id="my-score">0</span>/<span id="my-target-inline">25</span></span>
+      </div>
+    </div>
+
+    <!-- 7-Card Hand / Tableau -->
+    <div id="my-hand-row" class="my-hand-row"></div>
+
+    <!-- Live Set / Selection Validator -->
+    <div id="set-preview-bar" class="set-preview-bar">
+      <span id="set-preview-text">Tap cards in your hand to build sets or play Twists</span>
+      <button id="btn-clear-sel" style="padding:2px 7px;font-size:0.7rem;display:none;" onclick="clearSelection()">Clear</button>
+    </div>
+
+    <!-- Thumb-Zone Action Buttons -->
+    <div class="action-btn-row">
+      <button id="btn-cash-in" class="btn-green" disabled onclick="actionCashIn()">Cash In</button>
+      <button id="btn-snatch-twist" class="btn-purple" disabled onclick="actionSnatchOrTwist()">Snatch / Twist</button>
+      <button id="btn-end-turn" class="btn-primary" disabled onclick="actionEndTurn()">End Turn</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: INTERACTIVE ACTION ==================== -->
+<div id="modal-action" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 id="modal-action-title">Action</h2>
+      <button id="modal-action-close" style="padding:4px 10px;" onclick="closeActionModal()">✕</button>
+    </div>
+    <div id="modal-action-body"></div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: RULES & SCORING ==================== -->
+<div id="modal-rules" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Tile Rush Rules</h2>
+      <button style="padding:4px 10px;" onclick="closeRules()">✕</button>
+    </div>
+    <div class="tab-row">
+      <button class="tab-btn active" onclick="switchRuleTab(0, this)">Turn Flow</button>
+      <button class="tab-btn" onclick="switchRuleTab(1, this)">Sets & Sparks</button>
+      <button class="tab-btn" onclick="switchRuleTab(2, this)">Twist Cards</button>
+    </div>
+
+    <div id="rule-tab-0" class="rule-section active">
+      <p><strong>Goal:</strong> Reach the target score (default <strong>25 pts</strong>) to trigger the <strong>Final Lap</strong>. Finish the round for equal turns, then everyone gets <strong>1 final turn</strong>!</p>
+      <ol style="padding-left:18px;margin:6px 0;">
+        <li><strong>Underdog Spark:</strong> Lowest score (ties count) gains +1 ✨.</li>
+        <li><strong>Draft:</strong> Tap 1 card from the 6-card Market Row (collect any ✨ on it).</li>
+        <li><strong>Snatch (1/turn):</strong> Select 1 of your numbered Tiles, tap <em>Snatch</em>, then tap an opponent's face-up Tile of the <strong>same color</strong> with an <strong>equal or lower</strong> number. Stealing from the Bounty leader gives +1 ✨!</li>
+        <li><strong>Cash In:</strong> Select valid sets from your hand and score them.</li>
+        <li><strong>End Turn:</strong> Discard down to 7 cards only if you went over 7. Market refills to 6 and adds +1 ✨ onto the <strong>3 lowest-numbered</strong> row cards (max 3 ✨ per card).</li>
+      </ol>
+    </div>
+
+    <div id="rule-tab-1" class="rule-section">
+      <table class="rule-table">
+        <tr><th>Set</th><th>Requirement</th><th>Pts</th></tr>
+        <tr><td><strong>Color Trio</strong></td><td>3 cards of same color</td><td><strong>3</strong></td></tr>
+        <tr><td><strong>Run</strong></td><td>3 consecutive #s (any colors)</td><td><strong>4</strong></td></tr>
+        <tr><td><strong>Pure Run</strong></td><td>3 consecutive #s (same color)</td><td><strong>7</strong></td></tr>
+        <tr><td><strong>Long Run</strong></td><td>4+ consecutive #s (any colors)</td><td><strong>8</strong></td></tr>
+        <tr><td><strong>Rainbow</strong></td><td>Same # in 3 different colors</td><td><strong>6</strong></td></tr>
+      </table>
+      <p><strong>Bonuses:</strong><br>
+      • <strong>Lucky 15:</strong> Set numbers sum to exact 15 = <strong>+3 pts</strong>.<br>
+      • <strong>Combo Chain:</strong> Cash in 2 sets = <strong>+3 pts</strong> | 3+ sets = <strong>+7 pts</strong>.<br>
+      • <strong>Hot Hand:</strong> Cash in on back-to-back turns = <strong>+2 pts</strong>.<br>
+      • <strong>Sparks (✨):</strong> Worth <strong>1 pt</strong> each at game end. Spend 3 ✨ to block a Snatch!</p>
+    </div>
+
+    <div id="rule-tab-2" class="rule-section">
+      <p>Play <strong>1 Twist card per turn</strong> (kept face-down until used):</p>
+      <ul style="padding-left:18px;margin:6px 0;">
+        <li><strong>Wild (×2):</strong> Select with a set—acts as any color & number (0–9).</li>
+        <li><strong>Double (×2):</strong> Select with a set—doubles its base points.</li>
+        <li><strong>Swap (×2):</strong> Trade 1 of your face-up Tiles with an opponent's face-up Tile.</li>
+        <li><strong>Flood:</strong> Everyone immediately drafts 1 card + Sparks from the row.</li>
+        <li><strong>Freeze:</strong> Target opponent skips Snatch & Cash In next turn.</li>
+        <li><strong>Reversal:</strong> Reverses turn order and gives you +1 ✨.</li>
+        <li><strong>Peek & Plunder:</strong> View top 4 deck cards, keep 1 free, reorder rest.</li>
+        <li><strong>Bomb:</strong> Every player discards their highest face-up Tile.</li>
+        <li><strong>Steal Sparks:</strong> Take up to 3 ✨ from an opponent or sweep the Market Row.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   TILE RUSH — DELUXE 2.5D & P2P MULTIPLAYER ENGINE
+   ========================================================================== */
+
+const SUITS = [
+  { id: 'persimmon', name: 'Persimmon', pip: '●', color: '#FF552E' },
+  { id: 'cerulean',  name: 'Cerulean',  pip: '◆', color: '#1A6EF5' },
+  { id: 'matcha',    name: 'Matcha',    pip: '▲', color: '#1CA358' },
+  { id: 'mulberry',  name: 'Mulberry',  pip: '⬡', color: '#9333EA' }
+];
+
+const TWIST_DEFS = [
+  { type: 'WILD',         name: 'Wild',         icon: '🌈', count: 2, desc: 'Include with a set as any color & number (0–9).' },
+  { type: 'DOUBLE',       name: 'Double',       icon: '✖️2', count: 2, desc: 'Include with a cash-in to double one set’s base points.' },
+  { type: 'SWAP',         name: 'Swap',         icon: '⇄',  count: 2, desc: 'Trade 1 of your face-up Tiles with an opponent’s face-up Tile.' },
+  { type: 'FLOOD',        name: 'Flood',        icon: '🌊', count: 1, desc: 'Starting with you, everyone drafts 1 card + Sparks from the row.' },
+  { type: 'FREEZE',       name: 'Freeze',       icon: '❄️', count: 1, desc: 'Target opponent cannot Snatch or Cash In on their next turn.' },
+  { type: 'REVERSAL',     name: 'Reversal',     icon: '🔄', count: 1, desc: 'Reverse turn direction and gain +1 Spark!' },
+  { type: 'PEEK',         name: 'Peek+Plunder', icon: '👁️', count: 1, desc: 'Inspect top 4 deck cards, keep 1 free, reorder the rest.' },
+  { type: 'BOMB',         name: 'Bomb',         icon: '💣', count: 1, desc: 'Every player discards their highest face-up numbered Tile.' },
+  { type: 'STEAL_SPARKS', name: 'Steal Sparks', icon: '🧲', count: 1, desc: 'Steal up to 3 Sparks from a rival or sweep all Sparks in the row.' }
+];
+
+const GOALS = [
+  { id: 'pure_run',     title: 'Cash in a Pure Run',       desc: 'Score a 3-card same-color run.', check: (ctx) => ctx.sets.some(s => s.type === 'Pure Run') },
+  { id: 'rainbow',      title: 'Cash in a Rainbow',        desc: 'Score 3 matching numbers in different colors.', check: (ctx) => ctx.sets.some(s => s.type === 'Rainbow') },
+  { id: 'lucky_15',     title: 'Hit a Lucky 15',           desc: 'Cash in a set whose numbers add up to 15.', check: (ctx) => ctx.sets.some(s => s.lucky15) },
+  { id: 'big_turn',     title: 'Score 10+ in 1 Turn',      desc: 'Earn 10 or more points in a single Cash In.', check: (ctx) => ctx.turnCashPts >= 10 },
+  { id: 'double_set',   title: 'Combo Chain (2+ Sets)',    desc: 'Cash in 2 or more sets in a single turn.', check: (ctx) => ctx.sets.length >= 2 },
+  { id: 'long_run',     title: 'Cash in a Long Run',       desc: 'Score a 4+ card consecutive run.', check: (ctx) => ctx.sets.some(s => s.type === 'Long Run') },
+  { id: 'snatch_bounty',title: 'Snatch the Bounty Leader', desc: 'Steal a tile from the current Bounty holder.', check: (ctx) => ctx.snatchedBounty },
+  { id: 'spark_hoard',  title: 'Hold 5+ Sparks',           desc: 'Have 5 or more Sparks in your reserve.', check: (ctx) => ctx.player.sparks >= 5 },
+  { id: 'high_nine',    title: 'Score a 9 in a Set',       desc: 'Cash in any set containing a 9.', check: (ctx) => ctx.cards.some(c => c.num === 9) },
+  { id: 'low_trio',     title: 'Score a 1 or 2 in a Set',  desc: 'Cash in any set containing a 1 or 2.', check: (ctx) => ctx.cards.some(c => c.num === 1 || c.num === 2) },
+  { id: 'hot_hand',     title: 'Trigger Hot Hand',         desc: 'Cash in on two consecutive turns.', check: (ctx) => ctx.hotHand },
+  { id: 'block_snatch', title: 'Block a Snatch',           desc: 'Spend 3 Sparks to block an opponent’s Snatch.', check: (ctx) => ctx.blockedSnatch }
+];
+
+const PEER_CONFIG = {
+  config: {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+    ]
+  }
+};
+
+let appMode = 'SOLO';
+let winTarget = 25;
+let myId = 'local-0';
+let roomCode = '';
+let peer = null;
+let connections = {};
+let hostConn = null;
+let lobbySeats = [];
+let wakeLock = null;
+
+let G = null;
+
+let selectedHandIds = [];
+let snatchMode = false;
+let shieldMode = 0;
+let pendingSnatchTimer = null;
+let botTimer = null;
+
+/* ==========================================================================
+   WAKE LOCK & UTILITIES
+   ========================================================================== */
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch (e) {}
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && G && !G.winner) requestWakeLock();
+});
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function uid() {
+  return Math.random().toString(36).substring(2, 9);
+}
+
+/* ==========================================================================
+   LOBBY & TARGET CONTROLS
+   ========================================================================== */
+function adjustTarget(delta) {
+  setTarget(Math.min(50, Math.max(10, winTarget + delta)));
+}
+
+function setTarget(val) {
+  winTarget = val;
+  document.getElementById('target-display').textContent = val;
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.toggle('selected', Number(b.dataset.val) === val);
+  });
+}
+
+function getPlayerName() {
+  const raw = document.getElementById('player-name').value.trim();
+  return raw || 'Player';
+}
+
+function startSoloBotSetup() {
+  appMode = 'SOLO';
+  myId = 'human-0';
+  lobbySeats = [
+    { id: myId, name: getPlayerName(), isBot: false, isHost: true },
+    { id: 'bot-1', name: 'Bot Sunny', isBot: true, isHost: false },
+    { id: 'bot-2', name: 'Bot Pip', isBot: true, isHost: false }
+  ];
+  document.getElementById('online-room-box').style.display = 'none';
+  document.getElementById('host-bot-controls').style.display = 'flex';
+  document.getElementById('btn-start-match').style.display = 'flex';
+  renderLobby();
+  showScreen('screen-lobby');
+}
+
+function addBotToLobby() {
+  if (lobbySeats.length >= 4) return showToast('Max 4 players!');
+  const botNames = ['Bot Sunny', 'Bot Pip', 'Bot Moxie', 'Bot Ziggy'];
+  const used = new Set(lobbySeats.map(s => s.name));
+  const name = botNames.find(n => !used.has(n)) || `Bot ${lobbySeats.length + 1}`;
+  lobbySeats.push({ id: 'bot-' + uid(), name, isBot: true, isHost: false });
+  broadcastLobby();
+  renderLobby();
+}
+
+function removeBotFromLobby() {
+  const idx = [...lobbySeats].reverse().findIndex(s => s.isBot);
+  if (idx === -1) return showToast('No bots to remove');
+  lobbySeats.splice(lobbySeats.length - 1 - idx, 1);
+  broadcastLobby();
+  renderLobby();
+}
+
+function renderLobby() {
+  document.getElementById('lobby-target').textContent = winTarget;
+  const list = document.getElementById('lobby-seats');
+  list.innerHTML = '';
+  lobbySeats.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'seat-item';
+    div.innerHTML = `
+      <span>${i + 1}. ${escapeHtml(s.name)}</span>
+      <span class="badge-pill" style="background:${s.isBot ? 'var(--cerulean-tint)' : 'var(--matcha-tint)'}">
+        ${s.isHost ? 'Host' : (s.isBot ? 'AI Bot' : 'Phone')}
+      </span>
+    `;
+    list.appendChild(div);
+  });
+  const canStart = lobbySeats.length >= 2;
+  document.getElementById('btn-start-match').disabled = !canStart;
+  document.getElementById('lobby-hint').textContent = canStart
+    ? `${lobbySeats.length} players ready`
+    : 'Add at least 1 bot or wait for a friend';
+}
+
+function leaveLobby() {
+  if (peer) { peer.destroy(); peer = null; }
+  connections = {};
+  hostConn = null;
+  showScreen('screen-menu');
+}
+
+function copyRoomCode() {
+  navigator.clipboard?.writeText(roomCode);
+  showToast(`Copied room code: ${roomCode}`);
+}
+
+/* ==========================================================================
+   PEERJS P2P NETWORKING
+   ========================================================================== */
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let out = '';
+  for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+function hostOnlineGame() {
+  const status = document.getElementById('conn-status');
+  status.textContent = 'Creating P2P room...';
+  roomCode = generateRoomCode();
+  const fullPeerId = 'tilerush-' + roomCode;
+
+  if (peer) peer.destroy();
+  peer = new Peer(fullPeerId, PEER_CONFIG);
+
+  peer.on('open', (id) => {
+    appMode = 'HOST';
+    myId = id;
+    connections = {};
+    lobbySeats = [{ id: myId, name: getPlayerName(), isBot: false, isHost: true }];
+    status.textContent = '';
+    document.getElementById('online-room-box').style.display = 'flex';
+    document.getElementById('lobby-room-code').textContent = roomCode;
+    document.getElementById('host-bot-controls').style.display = 'flex';
+    document.getElementById('btn-start-match').style.display = 'flex';
+    renderLobby();
+    showScreen('screen-lobby');
+  });
+
+  peer.on('connection', (conn) => {
+    conn.on('open', () => { connections[conn.peer] = conn; });
+    conn.on('data', (msg) => handleHostReceive(conn, msg));
+    conn.on('close', () => {
+      delete connections[conn.peer];
+      if (!G) {
+        lobbySeats = lobbySeats.filter(s => s.id !== conn.peer);
+        broadcastLobby();
+        renderLobby();
+      } else {
+        showToast('A player disconnected');
+      }
+    });
+  });
+
+  peer.on('error', (err) => { status.textContent = 'Connection error: ' + err.type; });
+}
+
+function joinOnlineGame() {
+  const code = document.getElementById('join-code').value.trim().toUpperCase();
+  if (code.length !== 4) return showToast('Enter a 4-letter room code');
+  const status = document.getElementById('conn-status');
+  status.textContent = `Connecting to ${code}...`;
+
+  if (peer) peer.destroy();
+  peer = new Peer(PEER_CONFIG);
+
+  peer.on('open', (id) => {
+    appMode = 'GUEST';
+    myId = id;
+    roomCode = code;
+    hostConn = peer.connect('tilerush-' + code, { reliable: true });
+
+    hostConn.on('open', () => {
+      status.textContent = '';
+      hostConn.send({ type: 'JOIN', name: getPlayerName() });
+    });
+
+    hostConn.on('data', (msg) => handleGuestReceive(msg));
+
+    hostConn.on('close', () => {
+      showToast('Disconnected from host');
+      showScreen('screen-menu');
+    });
+  });
+
+  peer.on('error', (err) => { status.textContent = 'Could not reach room: ' + err.type; });
+}
+
+function broadcastLobby() {
+  if (appMode !== 'HOST') return;
+  const payload = { type: 'LOBBY', seats: lobbySeats, winTarget };
+  Object.values(connections).forEach(c => { if (c.open) c.send(payload); });
+}
+
+function handleHostReceive(conn, msg) {
+  if (msg.type === 'JOIN') {
+    if (G) {
+      const existing = G.players.find(p => !p.isBot && p.name.toLowerCase() === msg.name.toLowerCase());
+      if (existing) {
+        const oldId = existing.id;
+        existing.id = conn.peer;
+        if (G.bountyId === oldId) G.bountyId = conn.peer;
+        if (G.finalLapTriggerId === oldId) G.finalLapTriggerId = conn.peer;
+        showToast(`${existing.name} reconnected!`);
+        syncState();
+        return;
+      }
+      conn.send({ type: 'ERROR', text: 'Game already in progress' });
+      return;
+    }
+
+    if (lobbySeats.length >= 4) {
+      conn.send({ type: 'ERROR', text: 'Room is full (4 players max)' });
+      return;
+    }
+    lobbySeats.push({ id: conn.peer, name: msg.name || 'Guest', isBot: false, isHost: false });
+    broadcastLobby();
+    renderLobby();
+  } else if (msg.type === 'ACTION' && G) {
+    processPlayerAction(conn.peer, msg.action);
+  }
+}
+
+function handleGuestReceive(msg) {
+  if (msg.type === 'ERROR') {
+    showToast(msg.text);
+    leaveLobby();
+  } else if (msg.type === 'LOBBY') {
+    lobbySeats = msg.seats;
+    winTarget = msg.winTarget;
+    document.getElementById('online-room-box').style.display = 'flex';
+    document.getElementById('lobby-room-code').textContent = roomCode;
+    document.getElementById('host-bot-controls').style.display = 'none';
+    document.getElementById('btn-start-match').style.display = 'none';
+    renderLobby();
+    showScreen('screen-lobby');
+  } else if (msg.type === 'STATE') {
+    G = msg.state;
+    if (!document.getElementById('screen-game').classList.contains('active')) {
+      requestWakeLock();
+      showScreen('screen-game');
+    }
+    renderGame();
+  }
+}
+
+function sendAction(action) {
+  if (appMode === 'GUEST') {
+    if (hostConn && hostConn.open) hostConn.send({ type: 'ACTION', action });
+  } else {
+    processPlayerAction(myId, action);
+  }
+}
+
+/* ==========================================================================
+   DECK & GAME INITIALIZATION
+   ========================================================================== */
+function buildTileDeck() {
+  const cards = [];
+  SUITS.forEach(suit => {
+    for (let num = 1; num <= 9; num++) {
+      cards.push({ id: uid(), kind: 'TILE', suit: suit.id, num });
+    }
+  });
+  TWIST_DEFS.forEach(t => {
+    for (let i = 0; i < t.count; i++) {
+      cards.push({ id: uid(), kind: 'TWIST', twist: t.type, name: t.name, icon: t.icon });
+    }
+  });
+  return shuffle(cards);
+}
+
+function hostStartMatch() {
+  if (lobbySeats.length < 2) return;
+  const deck = buildTileDeck();
+  const goalDeck = shuffle(GOALS.map(g => g.id));
+
+  const players = lobbySeats.map(seat => {
+    const hand = [deck.pop(), deck.pop(), deck.pop()];
+    return {
+      id: seat.id,
+      name: seat.name,
+      isBot: seat.isBot,
+      score: 0,
+      sparks: 0,
+      hand,
+      goalId: goalDeck.pop(),
+      frozen: false,
+      cashedLastTurn: false,
+      cashedThisTurn: false,
+      twistUsedThisTurn: false,
+      snatchedThisTurn: false,
+      shieldMode: 0
+    };
+  });
+
+  const market = [];
+  for (let i = 0; i < 6; i++) {
+    market.push({ card: deck.pop(), sparks: 0 });
+  }
+
+  G = {
+    winTarget,
+    deck,
+    discard: [],
+    goalDeck,
+    market,
+    sparkBank: 30,
+    players,
+    turnIdx: 0,
+    direction: 1,
+    phase: 'DRAFT',
+    bountyId: null,
+    finalLap: false,
+    finalLapTriggerId: null,
+    finalLapTurnsLeft: 0,
+    pendingSnatch: null,
+    peekCards: [],
+    log: `${players[0].name} goes first! Draft a card from the row.`,
+    winner: null
+  };
+
+  applyStartOfTurn();
+  requestWakeLock();
+  showScreen('screen-game');
+  syncState();
+}
+
+function drawFromDeck() {
+  if (G.deck.length === 0) {
+    if (G.discard.length === 0) return null;
+    G.deck = shuffle(G.discard);
+    G.discard = [];
+    G.log = 'Discard pile shuffled into a new Deck!';
+  }
+  return G.deck.pop();
+}
+
+function drawGoal() {
+  if (G.goalDeck.length === 0) G.goalDeck = shuffle(GOALS.map(g => g.id));
+  return G.goalDeck.pop();
+}
+
+function updateBounty() {
+  const maxScore = Math.max(...G.players.map(p => p.score));
+  if (maxScore <= 0) {
+    G.bountyId = null;
+    return;
+  }
+  const leaders = G.players.filter(p => p.score === maxScore);
+  G.bountyId = leaders.length === 1 ? leaders[0].id : null;
+}
+
+/* ==========================================================================
+   SANITIZED STATE SYNC
+   ========================================================================== */
+function syncState() {
+  if (appMode === 'SOLO') {
+    renderGame();
+    scheduleBotIfNeeded();
+    return;
+  }
+  if (appMode === 'HOST') {
+    renderGame();
+    G.players.forEach(p => {
+      if (!p.isBot && p.id !== myId && connections[p.id]?.open) {
+        connections[p.id].send({ type: 'STATE', state: buildSanitizedView(p.id) });
+      }
+    });
+    scheduleBotIfNeeded();
+  }
+}
+
+function buildSanitizedView(viewerId) {
+  const copy = JSON.parse(JSON.stringify(G));
+  copy.players.forEach(p => {
+    if (p.id !== viewerId) {
+      p.goalId = null;
+      p.hand = p.hand.map(c => c.kind === 'TWIST' ? { id: c.id, kind: 'TWIST_HIDDEN' } : c);
+    }
+  });
+  if (copy.phase === 'PEEK' && copy.players[copy.turnIdx].id !== viewerId) {
+    copy.peekCards = [];
+  }
+  return copy;
+}
+
+/* ==========================================================================
+   TURN & RULES ENGINE
+   ========================================================================== */
+function applyStartOfTurn() {
+  const p = G.players[G.turnIdx];
+  p.cashedThisTurn = false;
+  p.twistUsedThisTurn = false;
+  p.snatchedThisTurn = false;
+  G.phase = 'DRAFT';
+
+  const minScore = Math.min(...G.players.map(pl => pl.score));
+  if (p.score === minScore && G.sparkBank > 0) {
+    p.sparks += 1;
+    G.sparkBank -= 1;
+    G.log = `${p.name} gets +1 Underdog Spark! Draft 1 card from the row.`;
+  } else {
+    G.log = `${p.name}'s turn — draft 1 card from the Market Row.`;
+  }
+}
+
+function processPlayerAction(actorId, action) {
+  if (!G || G.winner) return;
+  const curPlayer = G.players[G.turnIdx];
+
+  if (action.type === 'SNATCH_RESPOND') {
+    if (G.phase !== 'SNATCH_WAIT' || !G.pendingSnatch) return;
+    if (actorId !== G.pendingSnatch.targetId) return;
+    clearTimeout(pendingSnatchTimer);
+    resolvePendingSnatch(action.block);
+    return;
+  }
+
+  if (action.type === 'SET_SHIELD') {
+    const pl = G.players.find(x => x.id === actorId);
+    if (pl) {
+      pl.shieldMode = action.mode;
+      syncState();
+    }
+    return;
+  }
+
+  if (curPlayer.id !== actorId) return;
+
+  if (action.type === 'DRAFT' && G.phase === 'DRAFT') {
+    const slot = G.market[action.index];
+    if (!slot) return;
+    curPlayer.hand.push(slot.card);
+    if (slot.sparks > 0) {
+      curPlayer.sparks += slot.sparks;
+      checkGoalCompletion(curPlayer, { sets: [], cards: [], turnCashPts: 0 });
+    }
+    G.log = `${curPlayer.name} drafted ${formatCardName(slot.card)}${slot.sparks ? ` (+${slot.sparks} ✨)` : ''}.`;
+    G.market[action.index] = null;
+    G.phase = 'MAIN';
+    syncState();
+    return;
+  }
+
+  if (action.type === 'SNATCH_INIT' && G.phase === 'MAIN') {
+    if (curPlayer.frozen || curPlayer.snatchedThisTurn) return;
+    const attCard = curPlayer.hand.find(c => c.id === action.attCardId);
+    const target = G.players.find(p => p.id === action.targetId);
+    if (!attCard || attCard.kind !== 'TILE' || !target || target.id === curPlayer.id) return;
+    const tgtCard = target.hand.find(c => c.id === action.tgtCardId);
+    if (!tgtCard || tgtCard.kind !== 'TILE') return;
+    if (tgtCard.suit !== attCard.suit || tgtCard.num > attCard.num) return;
+
+    curPlayer.snatchedThisTurn = true;
+    G.pendingSnatch = {
+      attackerId: curPlayer.id,
+      attCardId: attCard.id,
+      targetId: target.id,
+      tgtCardId: tgtCard.id
+    };
+
+    if (target.sparks >= 3) {
+      if (target.isBot) {
+        const shouldBlock = tgtCard.num >= 6 || target.sparks >= 6;
+        resolvePendingSnatch(shouldBlock);
+        return;
+      }
+      if (target.shieldMode === 1 || (target.shieldMode === 2 && tgtCard.num >= 7)) {
+        resolvePendingSnatch(true);
+        return;
+      }
+      G.phase = 'SNATCH_WAIT';
+      G.log = `${curPlayer.name} is Snatching ${target.name}'s ${tgtCard.num}!`;
+      syncState();
+      clearTimeout(pendingSnatchTimer);
+      pendingSnatchTimer = setTimeout(() => {
+        if (G && G.phase === 'SNATCH_WAIT') resolvePendingSnatch(false);
+      }, 5500);
+      return;
+    }
+
+    resolvePendingSnatch(false);
+    return;
+  }
+
+  if (action.type === 'CASH_IN' && G.phase === 'MAIN') {
+    if (curPlayer.frozen) return;
+    const chosen = curPlayer.hand.filter(c => action.cardIds.includes(c.id));
+    const evalRes = evaluateSelection(chosen);
+    if (!evalRes.valid) return;
+
+    curPlayer.hand = curPlayer.hand.filter(c => !action.cardIds.includes(c.id));
+    G.discard.push(...chosen);
+
+    let pts = evalRes.totalPoints;
+    const hotHand = curPlayer.cashedLastTurn && !curPlayer.cashedThisTurn;
+    if (hotHand) pts += 2;
+
+    curPlayer.score += pts;
+    curPlayer.cashedThisTurn = true;
+
+    G.log = `${curPlayer.name} cashed in ${evalRes.summary} for +${pts} pts!`;
+    checkGoalCompletion(curPlayer, {
+      sets: evalRes.sets,
+      cards: chosen,
+      turnCashPts: pts,
+      hotHand
+    });
+    updateBounty();
+    checkFinalLapTrigger(curPlayer);
+    syncState();
+    return;
+  }
+
+  if (action.type === 'PLAY_TWIST' && G.phase === 'MAIN') {
+    if (curPlayer.twistUsedThisTurn) return;
+    const twistCard = curPlayer.hand.find(c => c.id === action.cardId && c.kind === 'TWIST');
+    if (!twistCard) return;
+    if (twistCard.twist === 'WILD' || twistCard.twist === 'DOUBLE') return;
+
+    curPlayer.hand = curPlayer.hand.filter(c => c.id !== twistCard.id);
+    G.discard.push(twistCard);
+    curPlayer.twistUsedThisTurn = true;
+
+    executeTwist(curPlayer, twistCard.twist, action.payload || {});
+    syncState();
+    return;
+  }
+
+  if (action.type === 'PEEK_FINISH' && G.phase === 'PEEK') {
+    const keepId = action.keepId;
+    const kept = G.peekCards.find(c => c.id === keepId);
+    const rest = G.peekCards.filter(c => c.id !== keepId);
+    if (kept) curPlayer.hand.push(kept);
+    for (let i = rest.length - 1; i >= 0; i--) G.deck.push(rest[i]);
+    G.peekCards = [];
+    G.phase = 'MAIN';
+    G.log = `${curPlayer.name} plundered 1 card from the top of the deck!`;
+    syncState();
+    return;
+  }
+
+  if (action.type === 'DISCARD_DOWN' && G.phase === 'DISCARD_LIMIT') {
+    const toDrop = curPlayer.hand.filter(c => action.cardIds.includes(c.id));
+    if (curPlayer.hand.length - toDrop.length > 7) return;
+    curPlayer.hand = curPlayer.hand.filter(c => !action.cardIds.includes(c.id));
+    G.discard.push(...toDrop);
+    finishTurnCleanup();
+    return;
+  }
+
+  if (action.type === 'END_TURN' && G.phase === 'MAIN') {
+    // Only require discarding if strictly over 7 cards
+    if (curPlayer.hand.length > 7) {
+      G.phase = 'DISCARD_LIMIT';
+      G.log = `${curPlayer.name} is over 7 cards — discard down to 7.`;
+      syncState();
+      return;
+    }
+    finishTurnCleanup();
+  }
+}
+
+function resolvePendingSnatch(blocked) {
+  const ps = G.pendingSnatch;
+  G.pendingSnatch = null;
+  G.phase = 'MAIN';
+  if (!ps) return;
+
+  const attacker = G.players.find(p => p.id === ps.attackerId);
+  const target = G.players.find(p => p.id === ps.targetId);
+  if (!attacker || !target) return;
+
+  if (blocked && target.sparks >= 3) {
+    target.sparks -= 3;
+    G.sparkBank += 3;
+    G.log = `🛡️ ${target.name} spent 3 Sparks to BLOCK ${attacker.name}'s Snatch!`;
+    checkGoalCompletion(target, { sets: [], cards: [], turnCashPts: 0, blockedSnatch: true });
+    syncState();
+    return;
+  }
+
+  const attIdx = attacker.hand.findIndex(c => c.id === ps.attCardId);
+  const tgtIdx = target.hand.findIndex(c => c.id === ps.tgtCardId);
+  if (attIdx === -1 || tgtIdx === -1) {
+    syncState();
+    return;
+  }
+
+  // Discard attacker's card ONLY when snatching
+  const [discarded] = attacker.hand.splice(attIdx, 1);
+  const [stolen] = target.hand.splice(tgtIdx, 1);
+  G.discard.push(discarded);
+  attacker.hand.push(stolen);
+
+  let bountyMsg = '';
+  const snatchedBounty = G.bountyId === target.id;
+  if (snatchedBounty && G.sparkBank > 0) {
+    attacker.sparks += 1;
+    G.sparkBank -= 1;
+    bountyMsg = ' (+1 Bounty ✨!)';
+  }
+
+  G.log = `🦊 ${attacker.name} discarded ${formatCardName(discarded)} to Snatch ${target.name}'s ${formatCardName(stolen)}!${bountyMsg}`;
+  checkGoalCompletion(attacker, { sets: [], cards: [], turnCashPts: 0, snatchedBounty });
+  syncState();
+}
+
+function executeTwist(player, twistType, payload) {
+  if (twistType === 'REVERSAL') {
+    G.direction *= -1;
+    if (G.sparkBank > 0) {
+      player.sparks += 1;
+      G.sparkBank -= 1;
+    }
+    G.log = `🔄 ${player.name} played REVERSAL! Turn order flipped (+1 ✨).`;
+    checkGoalCompletion(player, { sets: [], cards: [], turnCashPts: 0 });
+  } else if (twistType === 'BOMB') {
+    G.players.forEach(pl => {
+      const tiles = pl.hand.filter(c => c.kind === 'TILE');
+      if (tiles.length > 0) {
+        tiles.sort((a, b) => b.num - a.num);
+        const highest = tiles[0];
+        pl.hand = pl.hand.filter(c => c.id !== highest.id);
+        G.discard.push(highest);
+      }
+    });
+    G.log = `💣 ${player.name} dropped a BOMB! Everyone discarded their highest Tile!`;
+  } else if (twistType === 'FLOOD') {
+    const n = G.players.length;
+    for (let step = 0; step < n; step++) {
+      const idx = (G.turnIdx + step * G.direction + n * 10) % n;
+      const pl = G.players[idx];
+      const avail = G.market.map((s, i) => ({ s, i })).filter(x => x.s !== null);
+      if (avail.length > 0) {
+        avail.sort((a, b) => ((b.s.card.num || 8) + b.s.sparks * 2) - ((a.s.card.num || 8) + a.s.sparks * 2));
+        const pick = avail[0];
+        pl.hand.push(pick.s.card);
+        pl.sparks += pick.s.sparks;
+        G.market[pick.i] = null;
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      if (!G.market[i]) {
+        const c = drawFromDeck();
+        if (c) G.market[i] = { card: c, sparks: 0 };
+      }
+    }
+    G.log = `🌊 ${player.name} triggered a FLOOD! Everyone drafted from the row!`;
+  } else if (twistType === 'FREEZE') {
+    const target = G.players.find(p => p.id === payload.targetId) || G.players[(G.turnIdx + G.direction + G.players.length) % G.players.length];
+    target.frozen = true;
+    G.log = `❄️ ${player.name} FROZE ${target.name}! No Snatch or Cash In next turn.`;
+  } else if (twistType === 'STEAL_SPARKS') {
+    if (payload.mode === 'ROW') {
+      let swept = 0;
+      G.market.forEach(s => {
+        if (s && s.sparks > 0) {
+          swept += s.sparks;
+          s.sparks = 0;
+        }
+      });
+      player.sparks += swept;
+      G.log = `🧲 ${player.name} swept ${swept} Sparks from the Market Row!`;
+    } else {
+      const target = G.players.find(p => p.id === payload.targetId);
+      if (target) {
+        const stolen = Math.min(3, target.sparks);
+        target.sparks -= stolen;
+        player.sparks += stolen;
+        G.log = `🧲 ${player.name} stole ${stolen} Sparks from ${target.name}!`;
+      }
+    }
+    checkGoalCompletion(player, { sets: [], cards: [], turnCashPts: 0 });
+  } else if (twistType === 'SWAP') {
+    const target = G.players.find(p => p.id === payload.targetId);
+    const myCard = player.hand.find(c => c.id === payload.myCardId && c.kind === 'TILE');
+    const oppCard = target?.hand.find(c => c.id === payload.oppCardId && c.kind === 'TILE');
+    if (target && myCard && oppCard) {
+      player.hand = player.hand.filter(c => c.id !== myCard.id);
+      target.hand = target.hand.filter(c => c.id !== oppCard.id);
+      player.hand.push(oppCard);
+      target.hand.push(myCard);
+      G.log = `⇄ ${player.name} swapped ${formatCardName(myCard)} for ${target.name}'s ${formatCardName(oppCard)}!`;
+    }
+  } else if (twistType === 'PEEK') {
+    const top = [];
+    for (let i = 0; i < 4; i++) {
+      const c = drawFromDeck();
+      if (c) top.push(c);
+    }
+    if (player.isBot) {
+      top.sort((a, b) => (b.num || 8) - (a.num || 8));
+      const keep = top.shift();
+      if (keep) player.hand.push(keep);
+      top.reverse().forEach(c => G.deck.push(c));
+      G.log = `👁️ ${player.name} used Peek & Plunder!`;
+    } else {
+      G.peekCards = top;
+      G.phase = 'PEEK';
+      G.log = `👁️ ${player.name} is peeking at the top 4 cards...`;
+    }
+  }
+}
+
+function checkGoalCompletion(player, ctx) {
+  if (!player.goalId) return;
+  const g = GOALS.find(x => x.id === player.goalId);
+  if (!g) return;
+  if (g.check({ ...ctx, player })) {
+    player.score += 4;
+    player.goalId = drawGoal();
+    updateBounty();
+    checkFinalLapTrigger(player);
+    if (player.id === myId) {
+      showToast(`🎯 Goal Complete: "${g.title}" (+4 pts)!`);
+    } else {
+      G.log += ` 🎯 ${player.name} completed "${g.title}" (+4 pts)!`;
+    }
+  }
+}
+
+function checkFinalLapTrigger(player) {
+  if (!G.finalLap && player.score >= G.winTarget) {
+    G.finalLap = true;
+    G.finalLapTriggerId = player.id;
+    const n = G.players.length;
+    const remainingInRound = (n - 1 - G.turnIdx + n) % n;
+    G.finalLapTurnsLeft = remainingInRound + n;
+    G.log = `🚨 FINAL LAP! ${player.name} hit ${player.score} pts!`;
+  }
+}
+
+function finishTurnCleanup() {
+  const curPlayer = G.players[G.turnIdx];
+  curPlayer.cashedLastTurn = curPlayer.cashedThisTurn;
+  curPlayer.frozen = false;
+
+  for (let i = 0; i < 6; i++) {
+    if (!G.market[i]) {
+      const c = drawFromDeck();
+      if (c) G.market[i] = { card: c, sparks: 0 };
+    }
+  }
+
+  const ranked = G.market
+    .map((slot, idx) => ({
+      idx,
+      slot,
+      val: slot ? (slot.card.kind === 'TILE' ? slot.card.num : 0) : 99
+    }))
+    .filter(x => x.slot !== null)
+    .sort((a, b) => (a.val - b.val) || (a.idx - b.idx));
+
+  let added = 0;
+  for (const item of ranked) {
+    if (added >= 3 || G.sparkBank <= 0) break;
+    if (item.slot.sparks < 3) {
+      item.slot.sparks += 1;
+      G.sparkBank -= 1;
+      added++;
+    }
+  }
+
+  if (G.finalLap) {
+    if (G.finalLapTurnsLeft <= 0) {
+      concludeGame();
+      return;
+    }
+    G.finalLapTurnsLeft -= 1;
+  }
+
+  const n = G.players.length;
+  G.turnIdx = (G.turnIdx + G.direction + n) % n;
+  applyStartOfTurn();
+  syncState();
+}
+
+function concludeGame() {
+  G.phase = 'GAME_OVER';
+  G.players.forEach(p => {
+    p.finalSparkBonus = p.sparks;
+    p.score += p.sparks;
+  });
+  const sorted = [...G.players].sort((a, b) =>
+    (b.score - a.score) || (b.sparks - a.sparks) || (a.hand.length - b.hand.length)
+  );
+  G.winner = sorted[0];
+  G.log = `🏆 ${G.winner.name} wins with ${G.winner.score} points!`;
+  syncState();
+}
+
+function hostForceSkip() {
+  if (appMode !== 'HOST' || !G || G.winner) return;
+  const cur = G.players[G.turnIdx];
+  if (G.phase === 'DRAFT') {
+    const idx = G.market.findIndex(x => x !== null);
+    if (idx !== -1) {
+      cur.hand.push(G.market[idx].card);
+      cur.sparks += G.market[idx].sparks;
+      G.market[idx] = null;
+    }
+  }
+  while (cur.hand.length > 7) G.discard.push(cur.hand.pop());
+  showToast(`Skipped ${cur.name}'s turn`);
+  finishTurnCleanup();
+}
+
+/* ==========================================================================
+   SET EVALUATION ENGINE
+   ========================================================================== */
+function evaluateSingleSet(cards) {
+  if (cards.length < 3) return null;
+  const wilds = cards.filter(c => c.kind === 'TWIST' && c.twist === 'WILD');
+  const tiles = cards.filter(c => c.kind === 'TILE');
+  if (wilds.length + tiles.length !== cards.length) return null;
+  if (wilds.length > 2) return null;
+
+  const candidates = [];
+
+  if (cards.length === 3 && tiles.length >= 1) {
+    const targetNum = tiles[0].num;
+    if (tiles.every(t => t.num === targetNum)) {
+      const suits = new Set(tiles.map(t => t.suit));
+      if (suits.size === tiles.length) {
+        const sum = targetNum * 3;
+        const lucky15 = sum === 15;
+        candidates.push({ type: 'Rainbow', base: 6, lucky15, pts: 6 + (lucky15 ? 3 : 0) });
+      }
+    }
+  }
+
+  const sortedNums = tiles.map(t => t.num).sort((a, b) => a - b);
+  let uniqueNums = true;
+  for (let i = 1; i < sortedNums.length; i++) {
+    if (sortedNums[i] === sortedNums[i - 1]) uniqueNums = false;
+  }
+  if (uniqueNums) {
+    const len = cards.length;
+    for (let start = 0; start <= 9 - len + 1; start++) {
+      const seq = Array.from({ length: len }, (_, k) => start + k);
+      if (sortedNums.every(n => seq.includes(n))) {
+        const sum = seq.reduce((a, b) => a + b, 0);
+        const lucky15 = sum === 15;
+        const sameSuit = tiles.length === 0 || new Set(tiles.map(t => t.suit)).size === 1;
+        if (len >= 4) {
+          candidates.push({ type: 'Long Run', base: 8, lucky15, pts: 8 + (lucky15 ? 3 : 0) });
+        } else if (sameSuit) {
+          candidates.push({ type: 'Pure Run', base: 7, lucky15, pts: 7 + (lucky15 ? 3 : 0) });
+        } else {
+          candidates.push({ type: 'Run', base: 4, lucky15, pts: 4 + (lucky15 ? 3 : 0) });
+        }
+      }
+    }
+  }
+
+  if (cards.length === 3) {
+    const suits = new Set(tiles.map(t => t.suit));
+    if (suits.size <= 1) {
+      const tileSum = tiles.reduce((a, b) => a + b.num, 0);
+      const needed = 15 - tileSum;
+      const lucky15 = (wilds.length === 0 && tileSum === 15) ||
+                      (wilds.length === 1 && needed >= 0 && needed <= 9) ||
+                      (wilds.length === 2 && needed >= 0 && needed <= 18);
+      candidates.push({ type: 'Color Trio', base: 3, lucky15, pts: 3 + (lucky15 ? 3 : 0) });
+    }
+  }
+
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => b.pts - a.pts);
+  return candidates[0];
+}
+
+function evaluateSelection(selectedCards) {
+  if (!selectedCards || selectedCards.length < 3) return { valid: false };
+  const doubles = selectedCards.filter(c => c.kind === 'TWIST' && c.twist === 'DOUBLE');
+  if (doubles.length > 1) return { valid: false };
+  const playable = selectedCards.filter(c => !(c.kind === 'TWIST' && c.twist === 'DOUBLE'));
+  if (playable.length < 3) return { valid: false };
+
+  const partitions = generatePartitions(playable);
+  let best = null;
+
+  for (const parts of partitions) {
+    const evaluated = [];
+    let ok = true;
+    for (const group of parts) {
+      const res = evaluateSingleSet(group);
+      if (!res) { ok = false; break; }
+      evaluated.push(res);
+    }
+    if (!ok) continue;
+
+    let total = evaluated.reduce((sum, s) => sum + s.pts, 0);
+    if (doubles.length === 1) {
+      const maxBase = Math.max(...evaluated.map(s => s.base));
+      total += maxBase;
+    }
+    if (evaluated.length === 2) total += 3;
+    if (evaluated.length >= 3) total += 7;
+
+    if (!best || total > best.totalPoints) {
+      const names = evaluated.map(s => s.type + (s.lucky15 ? ' (Lucky 15!)' : ''));
+      if (doubles.length === 1) names.push('2× Double');
+      if (evaluated.length >= 2) names.push(`Combo +${evaluated.length === 2 ? 3 : 7}`);
+      best = {
+        valid: true,
+        sets: evaluated,
+        totalPoints: total,
+        summary: names.join(' + ')
+      };
+    }
+  }
+
+  return best || { valid: false };
+}
+
+function generatePartitions(cards) {
+  if (cards.length < 3) return [];
+  const results = [[cards]];
+  if (cards.length >= 6) {
+    const n = cards.length;
+    const maxMask = 1 << n;
+    for (let mask = 1; mask < maxMask; mask++) {
+      const g1 = [], g2 = [];
+      for (let i = 0; i < n; i++) {
+        if (mask & (1 << i)) g1.push(cards[i]);
+        else g2.push(cards[i]);
+      }
+      if (g1.length >= 3 && g2.length >= 3 && g1[0].id < g2[0].id) {
+        results.push([g1, g2]);
+      }
+    }
+  }
+  return results;
+}
+
+/* ==========================================================================
+   SMART AI BOTS
+   ========================================================================== */
+function scheduleBotIfNeeded() {
+  clearTimeout(botTimer);
+  if (!G || G.winner || G.phase === 'SNATCH_WAIT') return;
+  const cur = G.players[G.turnIdx];
+  if (!cur || !cur.isBot) return;
+  botTimer = setTimeout(() => runBotTurn(cur), 900);
+}
+
+function runBotTurn(bot) {
+  if (!G || G.winner) return;
+  const cur = G.players[G.turnIdx];
+  if (cur.id !== bot.id) return;
+
+  if (G.phase === 'DRAFT') {
+    let bestIdx = 0;
+    let bestVal = -999;
+    G.market.forEach((slot, idx) => {
+      if (!slot) return;
+      let val = slot.sparks * 1.6;
+      if (slot.card.kind === 'TWIST') {
+        val += 4.5;
+      } else {
+        const sameColor = bot.hand.filter(c => c.suit === slot.card.suit).length;
+        const sameNum = bot.hand.filter(c => c.num === slot.card.num).length;
+        const nearNum = bot.hand.filter(c => c.kind === 'TILE' && Math.abs(c.num - slot.card.num) === 1).length;
+        val += sameColor * 1.4 + sameNum * 1.6 + nearNum * 1.3 + slot.card.num * 0.15;
+      }
+      if (val > bestVal) { bestVal = val; bestIdx = idx; }
+    });
+    processPlayerAction(bot.id, { type: 'DRAFT', index: bestIdx });
+    return;
+  }
+
+  if (G.phase === 'MAIN' && !bot.twistUsedThisTurn) {
+    const activeTwist = bot.hand.find(c => c.kind === 'TWIST' && c.twist !== 'WILD' && c.twist !== 'DOUBLE');
+    if (activeTwist) {
+      const opp = G.players.filter(p => p.id !== bot.id).sort((a, b) => b.score - a.score)[0];
+      if (activeTwist.twist === 'SWAP') {
+        const myLow = bot.hand.filter(c => c.kind === 'TILE').sort((a, b) => a.num - b.num)[0];
+        const oppHigh = opp?.hand.filter(c => c.kind === 'TILE').sort((a, b) => b.num - a.num)[0];
+        if (myLow && oppHigh && oppHigh.num > myLow.num) {
+          processPlayerAction(bot.id, {
+            type: 'PLAY_TWIST',
+            cardId: activeTwist.id,
+            payload: { targetId: opp.id, myCardId: myLow.id, oppCardId: oppHigh.id }
+          });
+          return;
+        }
+      } else if (activeTwist.twist === 'STEAL_SPARKS') {
+        const richOpp = G.players.filter(p => p.id !== bot.id).sort((a, b) => b.sparks - a.sparks)[0];
+        const rowSparks = G.market.reduce((s, x) => s + (x ? x.sparks : 0), 0);
+        if (richOpp && richOpp.sparks >= rowSparks && richOpp.sparks > 0) {
+          processPlayerAction(bot.id, { type: 'PLAY_TWIST', cardId: activeTwist.id, payload: { mode: 'OPP', targetId: richOpp.id } });
+        } else {
+          processPlayerAction(bot.id, { type: 'PLAY_TWIST', cardId: activeTwist.id, payload: { mode: 'ROW' } });
+        }
+        return;
+      } else {
+        processPlayerAction(bot.id, { type: 'PLAY_TWIST', cardId: activeTwist.id, payload: { targetId: opp?.id } });
+        return;
+      }
+    }
+  }
+
+  if (G.phase === 'MAIN' && !bot.frozen && !bot.snatchedThisTurn) {
+    for (const myT of bot.hand.filter(c => c.kind === 'TILE')) {
+      for (const opp of G.players) {
+        if (opp.id === bot.id) continue;
+        const targetTile = opp.hand.find(c => c.kind === 'TILE' && c.suit === myT.suit && c.num <= myT.num && c.num >= 5);
+        if (targetTile && (G.bountyId === opp.id || targetTile.num >= 6)) {
+          processPlayerAction(bot.id, {
+            type: 'SNATCH_INIT',
+            attCardId: myT.id,
+            targetId: opp.id,
+            tgtCardId: targetTile.id
+          });
+          return;
+        }
+      }
+    }
+  }
+
+  if (G.phase === 'MAIN' && !bot.frozen && bot.hand.length >= 3) {
+    const bestCombo = findBestBotCashIn(bot.hand);
+    if (bestCombo) {
+      processPlayerAction(bot.id, { type: 'CASH_IN', cardIds: bestCombo });
+      return;
+    }
+  }
+
+  if (G.phase === 'DISCARD_LIMIT') {
+    const excess = bot.hand.length - 7;
+    const sorted = [...bot.hand].sort((a, b) => (a.kind === 'TWIST' ? 99 : a.num) - (b.kind === 'TWIST' ? 99 : b.num));
+    const dropIds = sorted.slice(0, excess).map(c => c.id);
+    processPlayerAction(bot.id, { type: 'DISCARD_DOWN', cardIds: dropIds });
+    return;
+  }
+
+  processPlayerAction(bot.id, { type: 'END_TURN' });
+}
+
+function findBestBotCashIn(hand) {
+  const n = hand.length;
+  let bestIds = null;
+  let bestPts = 0;
+  const maxMask = 1 << n;
+  for (let mask = 7; mask < maxMask; mask++) {
+    const sub = [];
+    for (let i = 0; i < n; i++) {
+      if (mask & (1 << i)) sub.push(hand[i]);
+    }
+    if (sub.length < 3 || sub.length > 7) continue;
+    const res = evaluateSelection(sub);
+    if (res.valid && res.totalPoints > bestPts) {
+      bestPts = res.totalPoints;
+      bestIds = sub.map(c => c.id);
+    }
+  }
+  return bestIds;
+}
+
+/* ==========================================================================
+   CARD HTML GENERATOR (STUDIO DETAIL)
+   ========================================================================== */
+function buildDetailedCardInner(c) {
+  if (c.kind === 'TILE') {
+    const suitObj = SUITS.find(s => s.id === c.suit);
+    const pipsCount = Math.min(c.num, 5);
+    const pipsHtml = Array.from({ length: pipsCount }, () => '<span></span>').join('');
+    return `
+      <div class="tile-face suit-${c.suit}">
+        <span class="tile-watermark">${suitObj.pip}</span>
+        <span class="tile-pip-tl">${suitObj.pip}</span>
+        <span class="tile-num">${c.num}</span>
+        <div class="tile-pips-bar">${pipsHtml}</div>
+        <span class="tile-pip-br">${suitObj.pip}</span>
+      </div>
+    `;
+  } else {
+    return `
+      <div class="tile-face">
+        <span class="tile-watermark">★</span>
+        <div class="twist-badge-ring">${c.icon}</div>
+        <span class="twist-name">${c.name}</span>
+      </div>
+    `;
+  }
+}
+
+/* ==========================================================================
+   LOCAL PLAYER UI & INTERACTIONS
+   ========================================================================== */
+function getMe() {
+  return G?.players.find(p => p.id === myId);
+}
+
+function isMyTurn() {
+  return G && !G.winner && G.players[G.turnIdx]?.id === myId;
+}
+
+function renderGame() {
+  if (!G) return;
+  const me = getMe();
+  const cur = G.players[G.turnIdx];
+  const myTurn = isMyTurn();
+
+  document.getElementById('hud-target').textContent = G.winTarget;
+  document.getElementById('hud-dir').textContent = G.direction === 1 ? '↻ Clockwise' : '↺ Reversed';
+  document.getElementById('btn-host-skip').style.display = (appMode === 'HOST' && !myTurn && !cur.isBot) ? 'inline-block' : 'none';
+  document.getElementById('deck-count').textContent = G.deck.length;
+  document.getElementById('spark-supply').textContent = G.sparkBank;
+  document.getElementById('log-strip').textContent = G.log;
+
+  // Discard top card with fanned ghost card underneath
+  const discEl = document.getElementById('discard-top');
+  if (G.discard.length > 0) {
+    const top = G.discard[G.discard.length - 1];
+    const ghost = G.discard.length > 1 ? '<div class="discard-ghost"></div>' : '';
+    if (top.kind === 'TILE') {
+      const sObj = SUITS.find(s => s.id === top.suit);
+      discEl.innerHTML = `${ghost}<div class="discard-card-top suit-${top.suit}">
+        <span style="font-size:0.55rem;opacity:0.85;">${sObj.pip}</span>
+        <span>${top.num}</span>
+      </div>`;
+    } else {
+      discEl.innerHTML = `${ghost}<div class="discard-card-top" style="background:#181512;color:var(--spark-bright);">
+        <span>${top.icon}</span>
+      </div>`;
+    }
+  } else {
+    discEl.innerHTML = `<span style="font-size:0.6rem;font-weight:900;opacity:0.45;">DISCARD</span>`;
+  }
+
+  // Turn Banner
+  const banner = document.getElementById('turn-banner');
+  const turnText = document.getElementById('turn-text');
+  banner.className = 'turn-banner';
+  if (G.winner) {
+    banner.classList.add('final-lap');
+    turnText.textContent = `🏆 ${G.winner.name} Wins (${G.winner.score} pts)!`;
+  } else if (G.finalLap) {
+    banner.classList.add('final-lap');
+    turnText.textContent = myTurn
+      ? `🚨 FINAL LAP — YOUR TURN! (${G.phase})`
+      : `🚨 FINAL LAP — ${cur.name}'s turn`;
+  } else if (myTurn) {
+    banner.classList.add('my-turn');
+    if (G.phase === 'DRAFT') turnText.textContent = 'YOUR TURN: Tap ANY card in the Market Row!';
+    else if (G.phase === 'DISCARD_LIMIT') turnText.textContent = 'OVER 7 CARDS: Discard down to 7!';
+    else turnText.textContent = cur.frozen ? '❄️ FROZEN! Play a Twist or End Turn.' : 'YOUR TURN: Snatch, Cash In, Twist, or End Turn';
+  } else {
+    turnText.textContent = `Waiting for ${cur.name}...`;
+  }
+
+  // 5-second Snatch Block Banner
+  const reactBanner = document.getElementById('reaction-banner');
+  if (G.phase === 'SNATCH_WAIT' && G.pendingSnatch?.targetId === myId) {
+    const att = G.players.find(p => p.id === G.pendingSnatch.attackerId);
+    const tgtCard = me?.hand.find(c => c.id === G.pendingSnatch.tgtCardId);
+    document.getElementById('reaction-text').textContent = `${att?.name} is Snatching your ${formatCardName(tgtCard)}!`;
+    reactBanner.classList.add('active');
+    startClientCountdown();
+  } else {
+    reactBanner.classList.remove('active');
+  }
+
+  // Opponents Strip
+  const oppZone = document.getElementById('opponents-zone');
+  oppZone.innerHTML = '';
+  const selectedMyCard = me?.hand.find(c => selectedHandIds.includes(c.id));
+
+  G.players.forEach((p, idx) => {
+    if (p.id === myId) return;
+    const div = document.createElement('div');
+    div.className = 'opp-card' + (idx === G.turnIdx ? ' active-turn' : '');
+
+    let tilesHtml = '';
+    p.hand.forEach(c => {
+      if (c.kind === 'TILE') {
+        const sObj = SUITS.find(s => s.id === c.suit);
+        const canSnatchThis = snatchMode && myTurn && G.phase === 'MAIN' &&
+          selectedMyCard?.kind === 'TILE' &&
+          c.suit === selectedMyCard.suit && c.num <= selectedMyCard.num;
+        tilesHtml += `<div class="mini-tile suit-${c.suit} ${canSnatchThis ? 'snatchable' : ''}"
+          onclick="${canSnatchThis ? `confirmSnatch('${p.id}','${c.id}')` : ''}">
+          <span style="font-size:0.45rem;line-height:1;opacity:0.85;">${sObj.pip}</span>
+          <span style="line-height:1;">${c.num}</span>
+        </div>`;
+      } else {
+        tilesHtml += `<div class="mini-tile twist-back">★</div>`;
+      }
+    });
+
+    div.innerHTML = `
+      ${G.bountyId === p.id ? '<div class="bounty-crown">👑 BOUNTY</div>' : ''}
+      <div class="opp-header">
+        <span class="opp-name">${escapeHtml(p.name)}</span>
+        <span>${p.score} pts</span>
+      </div>
+      <div class="opp-stats">
+        <span>✨ ${p.sparks}</span>
+        <span>🃏 ${p.hand.length}/7</span>
+        ${p.frozen ? '<span>❄️</span>' : ''}
+      </div>
+      <div class="opp-tiles">${tilesHtml}</div>
+    `;
+    oppZone.appendChild(div);
+  });
+
+  // Market Row (6 cards — ALL cards including ones with Sparks are directly clickable!)
+  const marketEl = document.getElementById('market-grid');
+  marketEl.innerHTML = '';
+  G.market.forEach((slot, idx) => {
+    const cardDiv = document.createElement('div');
+    if (!slot) {
+      cardDiv.className = 'tile-card';
+      cardDiv.style.opacity = '0.25';
+      cardDiv.style.cursor = 'default';
+      marketEl.appendChild(cardDiv);
+      return;
+    }
+
+    const canDraft = myTurn && G.phase === 'DRAFT';
+    const c = slot.card;
+    cardDiv.className = `tile-card ${c.kind === 'TWIST' ? 'is-twist' : ''} ${canDraft ? 'draftable' : ''}`;
+    if (canDraft) {
+      cardDiv.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectedHandIds = [];
+        snatchMode = false;
+        sendAction({ type: 'DRAFT', index: idx });
+      });
+    }
+
+    const sparkBadge = slot.sparks > 0 ? `<div class="spark-coin-stack">✨${slot.sparks}</div>` : '';
+    cardDiv.innerHTML = sparkBadge + buildDetailedCardInner(c);
+    marketEl.appendChild(cardDiv);
+  });
+
+  // Player Dock
+  if (me) {
+    const goalObj = GOALS.find(g => g.id === me.goalId);
+    document.getElementById('my-goal-title').textContent = goalObj ? goalObj.title : 'Secret Goal';
+    document.getElementById('my-name-label').textContent = me.name;
+    document.getElementById('my-bounty-badge').style.display = G.bountyId === me.id ? 'inline-block' : 'none';
+    document.getElementById('my-sparks').textContent = me.sparks;
+    document.getElementById('my-score').textContent = me.score;
+    document.getElementById('my-target-inline').textContent = G.winTarget;
+
+    selectedHandIds = selectedHandIds.filter(id => me.hand.some(c => c.id === id));
+
+    const handRow = document.getElementById('my-hand-row');
+    handRow.innerHTML = '';
+    for (let i = 0; i < 7; i++) {
+      const c = me.hand[i];
+      if (!c) {
+        const empty = document.createElement('div');
+        empty.className = 'hand-slot';
+        handRow.appendChild(empty);
+        continue;
+      }
+      const isSel = selectedHandIds.includes(c.id);
+      const hc = document.createElement('div');
+      hc.className = `hand-card ${c.kind === 'TWIST' ? 'is-twist' : ''} ${isSel ? 'selected' : ''}`;
+      hc.onclick = () => toggleHandCard(c.id);
+      hc.innerHTML = buildDetailedCardInner(c);
+      handRow.appendChild(hc);
+    }
+
+    updateDockControls(me, myTurn);
+  }
+
+  if (myTurn && G.phase === 'PEEK' && G.peekCards.length > 0) openPeekModal();
+  if (G.phase === 'GAME_OVER' && G.winner) openGameOverModal();
+}
+
+function updateDockControls(me, myTurn) {
+  const selCards = me.hand.filter(c => selectedHandIds.includes(c.id));
+  const previewBar = document.getElementById('set-preview-bar');
+  const previewText = document.getElementById('set-preview-text');
+  const clearBtn = document.getElementById('btn-clear-sel');
+  const cashBtn = document.getElementById('btn-cash-in');
+  const snatchTwistBtn = document.getElementById('btn-snatch-twist');
+  const endBtn = document.getElementById('btn-end-turn');
+
+  clearBtn.style.display = selCards.length > 0 ? 'inline-block' : 'none';
+  previewBar.classList.remove('valid');
+  cashBtn.disabled = true;
+  snatchTwistBtn.disabled = true;
+  snatchTwistBtn.textContent = 'Snatch / Twist';
+  endBtn.disabled = !(myTurn && G.phase === 'MAIN');
+
+  if (!myTurn) {
+    previewText.textContent = `${G.players[G.turnIdx].name}'s turn...`;
+    return;
+  }
+
+  if (G.phase === 'DRAFT') {
+    previewText.textContent = 'Tap ANY card in the Market Row (including Spark cards)!';
+    return;
+  }
+
+  if (G.phase === 'DISCARD_LIMIT') {
+    const need = me.hand.length - 7;
+    previewText.textContent = `Over 7 limit: select ${need} card(s) to discard (${selCards.length}/${need})`;
+    cashBtn.textContent = 'Discard';
+    cashBtn.disabled = selCards.length !== need;
+    return;
+  }
+
+  cashBtn.textContent = 'Cash In';
+
+  if (snatchMode) {
+    previewText.textContent = '🦊 Tap a glowing opponent Tile above to Snatch it!';
+    snatchTwistBtn.textContent = 'Cancel Snatch';
+    snatchTwistBtn.disabled = false;
+    return;
+  }
+
+  if (selCards.length === 1 && selCards[0].kind === 'TWIST') {
+    const tDef = TWIST_DEFS.find(x => x.type === selCards[0].twist);
+    previewText.textContent = `${tDef.icon} ${tDef.name}: ${tDef.desc}`;
+    if (selCards[0].twist !== 'WILD' && selCards[0].twist !== 'DOUBLE' && !me.twistUsedThisTurn) {
+      snatchTwistBtn.textContent = `Play ${tDef.name}`;
+      snatchTwistBtn.disabled = false;
+    }
+    return;
+  }
+
+  if (selCards.length === 1 && selCards[0].kind === 'TILE') {
+    const c = selCards[0];
+    const hasTargets = !me.frozen && !me.snatchedThisTurn && G.players.some(p =>
+      p.id !== me.id && p.hand.some(oc => oc.kind === 'TILE' && oc.suit === c.suit && oc.num <= c.num)
+    );
+    previewText.textContent = hasTargets
+      ? `Discard ${formatCardName(c)} to Snatch a matching color ≤ ${c.num}!`
+      : `Selected ${formatCardName(c)} (select 3+ cards for a Set)`;
+    if (hasTargets) {
+      snatchTwistBtn.textContent = '🦊 Snatch';
+      snatchTwistBtn.disabled = false;
+    }
+    return;
+  }
+
+  if (selCards.length >= 3) {
+    const evalRes = evaluateSelection(selCards);
+    if (evalRes.valid && !me.frozen) {
+      const hot = me.cashedLastTurn && !me.cashedThisTurn ? 2 : 0;
+      previewBar.classList.add('valid');
+      previewText.textContent = `✅ ${evalRes.summary} = +${evalRes.totalPoints + hot} pts!`;
+      cashBtn.disabled = false;
+    } else {
+      previewText.textContent = me.frozen ? '❄️ Frozen! Cannot Cash In this turn.' : 'Not a valid set yet (Trio, Run, or Rainbow).';
+    }
+    return;
+  }
+
+  previewText.textContent = selCards.length > 0
+    ? `${selCards.length} cards selected (need 3+ for a set)`
+    : 'Tap cards in your hand to build sets, Snatch, or play Twists';
+}
+
+function toggleHandCard(id) {
+  snatchMode = false;
+  if (selectedHandIds.includes(id)) {
+    selectedHandIds = selectedHandIds.filter(x => x !== id);
+  } else {
+    selectedHandIds.push(id);
+  }
+  renderGame();
+}
+
+function clearSelection() {
+  selectedHandIds = [];
+  snatchMode = false;
+  renderGame();
+}
+
+function actionCashIn() {
+  if (!isMyTurn()) return;
+  if (G.phase === 'DISCARD_LIMIT') {
+    sendAction({ type: 'DISCARD_DOWN', cardIds: [...selectedHandIds] });
+    selectedHandIds = [];
+    return;
+  }
+  sendAction({ type: 'CASH_IN', cardIds: [...selectedHandIds] });
+  selectedHandIds = [];
+}
+
+function actionSnatchOrTwist() {
+  if (!isMyTurn() || G.phase !== 'MAIN') return;
+  if (snatchMode) {
+    snatchMode = false;
+    renderGame();
+    return;
+  }
+  const me = getMe();
+  const selCards = me.hand.filter(c => selectedHandIds.includes(c.id));
+  if (selCards.length !== 1) return;
+
+  if (selCards[0].kind === 'TILE') {
+    snatchMode = true;
+    renderGame();
+    return;
+  }
+
+  if (selCards[0].kind === 'TWIST') {
+    const twist = selCards[0];
+    if (twist.twist === 'FREEZE') {
+      openTargetPlayerModal('❄️ Freeze Opponent', 'Choose who loses Snatch & Cash In next turn:', (targetId) => {
+        sendAction({ type: 'PLAY_TWIST', cardId: twist.id, payload: { targetId } });
+        selectedHandIds = [];
+      });
+    } else if (twist.twist === 'STEAL_SPARKS') {
+      openStealSparksModal(twist.id);
+    } else if (twist.twist === 'SWAP') {
+      openSwapModal(twist.id);
+    } else {
+      sendAction({ type: 'PLAY_TWIST', cardId: twist.id, payload: {} });
+      selectedHandIds = [];
+    }
+  }
+}
+
+function confirmSnatch(targetId, tgtCardId) {
+  if (!snatchMode || selectedHandIds.length !== 1) return;
+  const attCardId = selectedHandIds[0];
+  snatchMode = false;
+  selectedHandIds = [];
+  sendAction({ type: 'SNATCH_INIT', attCardId, targetId, tgtCardId });
+}
+
+function actionEndTurn() {
+  if (!isMyTurn() || G.phase !== 'MAIN') return;
+  selectedHandIds = [];
+  snatchMode = false;
+  sendAction({ type: 'END_TURN' });
+}
+
+function cycleShieldMode() {
+  shieldMode = (shieldMode + 1) % 3;
+  const labels = ['🛡️ Shield: Off', '🛡️ Auto-Block: All', '🛡️ Auto-Block: 7+'];
+  const btn = document.getElementById('btn-auto-shield');
+  btn.textContent = labels[shieldMode];
+  btn.classList.toggle('on', shieldMode > 0);
+  sendAction({ type: 'SET_SHIELD', mode: shieldMode });
+}
+
+function respondToSnatch(block) {
+  document.getElementById('reaction-banner').classList.remove('active');
+  sendAction({ type: 'SNATCH_RESPOND', block });
+}
+
+function startClientCountdown() {
+  let secs = 5;
+  const el = document.getElementById('reaction-timer');
+  el.textContent = '5s';
+  clearInterval(el._iv);
+  el._iv = setInterval(() => {
+    secs--;
+    if (secs <= 0) {
+      clearInterval(el._iv);
+      el.textContent = '0s';
+    } else {
+      el.textContent = secs + 's';
+    }
+  }, 1000);
+}
+
+/* ==========================================================================
+   INTERACTIVE TWIST & INFO MODALS
+   ========================================================================== */
+function openActionModal(title, html, allowClose = true) {
+  document.getElementById('modal-action-title').textContent = title;
+  document.getElementById('modal-action-body').innerHTML = html;
+  document.getElementById('modal-action-close').style.display = allowClose ? 'inline-block' : 'none';
+  document.getElementById('modal-action').classList.add('active');
+}
+
+function closeActionModal() {
+  document.getElementById('modal-action').classList.remove('active');
+}
+
+function showGoalDetail() {
+  const me = getMe();
+  const g = GOALS.find(x => x.id === me?.goalId);
+  if (!g) return;
+  openActionModal('🎯 Your Secret Goal (+4 pts)', `
+    <div style="background:#FEF3C7;border:2px solid var(--ink);border-radius:12px;padding:14px;">
+      <h3 style="margin:0 0 6px 0;">${g.title}</h3>
+      <p style="margin:0;font-size:0.9rem;">${g.desc}</p>
+    </div>
+    <p style="font-size:0.82rem;color:var(--ink-muted);margin:0;">Completes automatically when triggered—you immediately earn +4 points and draw a new Secret Goal.</p>
+  `);
+}
+
+function openTargetPlayerModal(title, subtitle, onPick) {
+  const opps = G.players.filter(p => p.id !== myId);
+  let btns = opps.map(p => `
+    <button class="big-action-card" style="width:100%;margin-bottom:8px;" onclick="window._pickTarget('${p.id}')">
+      <div>
+        <h3>${escapeHtml(p.name)}</h3>
+        <p>${p.score} pts • ✨ ${p.sparks} Sparks</p>
+      </div>
+      <span>→</span>
+    </button>
+  `).join('');
+  window._pickTarget = (id) => {
+    closeActionModal();
+    onPick(id);
+  };
+  openActionModal(title, `<p style="margin-top:0;font-weight:700;">${subtitle}</p>${btns}`);
+}
+
+function openStealSparksModal(twistCardId) {
+  const rowSparks = G.market.reduce((s, x) => s + (x ? x.sparks : 0), 0);
+  const opps = G.players.filter(p => p.id !== myId);
+  let html = `
+    <button class="big-action-card btn-gold" style="width:100%;margin-bottom:8px;" onclick="window._stealPick('ROW', null)">
+      <div>
+        <h3>Sweep Market Row</h3>
+        <p>Collect all ${rowSparks} Sparks currently on row cards</p>
+      </div>
+      <span>✨${rowSparks}</span>
+    </button>
+  `;
+  opps.forEach(p => {
+    html += `
+      <button class="big-action-card" style="width:100%;margin-bottom:8px;" onclick="window._stealPick('OPP', '${p.id}')">
+        <div>
+          <h3>Steal from ${escapeHtml(p.name)}</h3>
+          <p>Take up to 3 Sparks (has ${p.sparks})</p>
+        </div>
+        <span>✨${Math.min(3, p.sparks)}</span>
+      </button>
+    `;
+  });
+  window._stealPick = (mode, targetId) => {
+    closeActionModal();
+    sendAction({ type: 'PLAY_TWIST', cardId: twistCardId, payload: { mode, targetId } });
+    selectedHandIds = [];
+  };
+  openActionModal('🧲 Steal Sparks', html);
+}
+
+function openSwapModal(twistCardId) {
+  const me = getMe();
+  const myTiles = me.hand.filter(c => c.kind === 'TILE');
+  const opps = G.players.filter(p => p.id !== myId && p.hand.some(c => c.kind === 'TILE'));
+  if (myTiles.length === 0 || opps.length === 0) {
+    return showToast('Both players need at least 1 face-up Tile to Swap');
+  }
+
+  let selMyId = myTiles[0].id;
+  let selOppId = opps[0].id;
+  let selOppCardId = opps[0].hand.find(c => c.kind === 'TILE').id;
+
+  function renderSwapUI() {
+    const myBtns = myTiles.map(c => `
+      <button style="background:${c.id === selMyId ? 'var(--ink)' : 'var(--card-ivory)'};color:${c.id === selMyId ? '#FFF' : 'var(--ink)'};"
+        onclick="window._swapSetMy('${c.id}')">${formatCardName(c)}</button>
+    `).join('');
+
+    let oppHtml = '';
+    opps.forEach(p => {
+      const pTiles = p.hand.filter(c => c.kind === 'TILE');
+      oppHtml += `<div style="margin-bottom:8px;"><strong>${escapeHtml(p.name)}:</strong><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">` +
+        pTiles.map(c => `
+          <button style="background:${c.id === selOppCardId ? 'var(--persimmon)' : 'var(--card-ivory)'};color:${c.id === selOppCardId ? '#FFF' : 'var(--ink)'};"
+            onclick="window._swapSetOpp('${p.id}','${c.id}')">${formatCardName(c)}</button>
+        `).join('') + `</div></div>`;
+    });
+
+    openActionModal('⇄ Swap Face-Up Tiles', `
+      <p style="margin:0;font-weight:800;">1. Give one of your Tiles:</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">${myBtns}</div>
+      <p style="margin:6px 0 0 0;font-weight:800;">2. Take an opponent's Tile:</p>
+      ${oppHtml}
+      <button class="btn-green" style="width:100%;" onclick="window._swapConfirm()">Confirm Swap</button>
+    `);
+  }
+
+  window._swapSetMy = (id) => { selMyId = id; renderSwapUI(); };
+  window._swapSetOpp = (pid, cid) => { selOppId = pid; selOppCardId = cid; renderSwapUI(); };
+  window._swapConfirm = () => {
+    closeActionModal();
+    sendAction({
+      type: 'PLAY_TWIST',
+      cardId: twistCardId,
+      payload: { targetId: selOppId, myCardId: selMyId, oppCardId: selOppCardId }
+    });
+    selectedHandIds = [];
+  };
+  renderSwapUI();
+}
+
+function openPeekModal() {
+  const cards = G.peekCards;
+  let keepId = cards[0].id;
+
+  function renderPeek() {
+    const grid = cards.map(c => {
+      const picked = c.id === keepId;
+      return `
+        <div onclick="window._peekPick('${c.id}')" style="border:3px solid ${picked ? 'var(--matcha)' : 'var(--ink)'};
+          border-radius:10px;padding:10px 4px;text-align:center;background:${picked ? 'var(--matcha-tint)' : '#FFF'};cursor:pointer;font-weight:900;">
+          <div style="font-size:1.1rem;">${c.kind === 'TILE' ? c.num : c.icon}</div>
+          <div style="font-size:0.68rem;">${c.kind === 'TILE' ? c.suit.slice(0,4).toUpperCase() : c.name}</div>
+          <div style="font-size:0.62rem;margin-top:4px;color:var(--matcha);">${picked ? 'KEEP' : 'Deck'}</div>
+        </div>
+      `;
+    }).join('');
+
+    openActionModal('👁️ Peek & Plunder', `
+      <p style="margin:0;font-size:0.86rem;">Tap the <strong>1 card</strong> you want to keep for free. The rest go back on top of the deck.</p>
+      <div class="peek-grid">${grid}</div>
+      <button class="btn-green" style="width:100%;" onclick="window._peekDone()">Keep Selected Card</button>
+    `, false);
+  }
+
+  window._peekPick = (id) => { keepId = id; renderPeek(); };
+  window._peekDone = () => {
+    closeActionModal();
+    sendAction({ type: 'PEEK_FINISH', keepId });
+  };
+  renderPeek();
+}
+
+function openGameOverModal() {
+  const sorted = [...G.players].sort((a, b) =>
+    (b.score - a.score) || (b.sparks - a.sparks) || (a.hand.length - b.hand.length)
+  );
+  const rows = sorted.map((p, i) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border:2px solid var(--ink);
+      border-radius:10px;background:${i === 0 ? '#FEF3C7' : '#FFF'};font-weight:900;">
+      <span>${i === 0 ? '🏆' : `#${i + 1}`} ${escapeHtml(p.name)}</span>
+      <span>${p.score} pts <small style="font-weight:700;color:var(--ink-muted);">(incl. ${p.finalSparkBonus || 0} ✨)</small></span>
+    </div>
+  `).join('');
+
+  openActionModal('🏆 Final Standings', `
+    <div style="display:flex;flex-direction:column;gap:8px;">${rows}</div>
+    ${appMode !== 'GUEST'
+      ? `<button class="btn-primary" style="width:100%;" onclick="closeActionModal();hostStartMatch();">Play Again</button>`
+      : `<p style="text-align:center;font-size:0.82rem;font-weight:700;">Waiting for host to start a rematch...</p>`
+    }
+    <button style="width:100%;" onclick="closeActionModal();leaveLobby();">Back to Menu</button>
+  `, false);
+}
+
+function openRules() {
+  document.getElementById('modal-rules').classList.add('active');
+}
+
+function closeRules() {
+  document.getElementById('modal-rules').classList.remove('active');
+}
+
+function switchRuleTab(idx, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.rule-section').forEach((sec, i) => {
+    sec.classList.toggle('active', i === idx);
+  });
+}
+
+function formatCardName(c) {
+  if (!c) return '';
+  if (c.kind === 'TWIST') return `${c.icon} ${c.name}`;
+  const s = SUITS.find(x => x.id === c.suit);
+  return `${s ? s.name : ''} ${c.num}`;
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+</script>
+</body>
+</html>
